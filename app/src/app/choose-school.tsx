@@ -12,7 +12,8 @@ import {
   type DirectoryEntry,
 } from '@/core/districts';
 import type { District } from '@/core/types';
-import { saveDistrict } from '@/storage/district';
+import { loadDistrict, saveDistrict } from '@/storage/district';
+import { signOut } from '@/sync/refresh';
 import { Button, Card, ListRow, SectionLabel } from '@/components/ui';
 import { useTheme } from '@/theme';
 
@@ -25,6 +26,10 @@ export default function ChooseSchoolScreen() {
   const linkMatch = linkBase ? findByBaseUrl(linkBase) : undefined;
 
   async function choose(d: District) {
+    // A different portal means a different account: forget the old sign-in and grades first,
+    // so the saved password is never sent to the new portal.
+    const current = await loadDistrict();
+    if (current && current.baseUrl !== normalizePortalUrl(d.baseUrl)) await signOut();
     await saveDistrict(d);
     router.replace('/sign-in');
   }

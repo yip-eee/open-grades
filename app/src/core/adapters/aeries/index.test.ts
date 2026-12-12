@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { HttpClient, HttpResponse } from '../../http';
 import { LoginError } from '../../portal';
 import { AeriesAdapter } from './index';
-import { portalUrls, resolvePortalLink, isPortalUrl } from './urls';
+import { portalUrls, resolvePortalLink, isPortalUrl, isAllowedWebViewUrl } from './urls';
 
 const BASE = 'https://school.aeries.net/student';
 const fixture = (name: string) => readFileSync(path.join(__dirname, '__fixtures__', name), 'utf8');
@@ -42,6 +42,16 @@ describe('aeries urls', () => {
     expect(url).toBe(`${BASE}/Widgets/ClassSummary/RedirectToGradebook?GradebookNumber=1&Term=F`);
     expect(isPortalUrl(BASE, url)).toBe(true);
     expect(isPortalUrl(BASE, 'https://evil.example.com/student')).toBe(false);
+    expect(isPortalUrl(BASE, url.replace('https:', 'http:'))).toBe(false);
+  });
+
+  it('only lets sign-in web views load https pages and blank frames', () => {
+    expect(isAllowedWebViewUrl(`${BASE}/LoginParent.aspx`)).toBe(true);
+    expect(isAllowedWebViewUrl('https://accounts.google.com/o/oauth2/auth')).toBe(true);
+    expect(isAllowedWebViewUrl('about:blank')).toBe(true);
+    for (const bad of ['http://school.aeries.net/student', 'javascript:alert(1)', 'file:///etc/passwd', 'intent://x#Intent;end', 'data:text/html,hi', 'not a url']) {
+      expect(isAllowedWebViewUrl(bad)).toBe(false);
+    }
   });
 });
 

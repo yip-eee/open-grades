@@ -28,10 +28,24 @@ export function resolvePortalLink(baseUrl: string, href: string): string {
   return new URL(clean, `${baseUrl.replace(/\/+$/, '')}/`).toString();
 }
 
-/** True when the URL is on the portal's own host (used to trust messages and links). */
+/** True when the URL is an https page on the portal's own host (used to trust messages and links). */
 export function isPortalUrl(baseUrl: string, url: string): boolean {
   try {
-    return new URL(url).host.toLowerCase() === new URL(baseUrl).host.toLowerCase();
+    const u = new URL(url);
+    return u.protocol === 'https:' && u.host.toLowerCase() === new URL(baseUrl).host.toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether a sign-in web view may load this URL. Only https pages (the portal and the school's
+ * Google / Microsoft sign-in) and blank frames: no http, file:, intent:, javascript: or app links.
+ */
+export function isAllowedWebViewUrl(url: string): boolean {
+  if (url === 'about:blank' || url === 'about:srcdoc') return true;
+  try {
+    return new URL(url).protocol === 'https:';
   } catch {
     return false;
   }

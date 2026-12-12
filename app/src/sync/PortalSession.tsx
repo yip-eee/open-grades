@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { WebPortalCollector } from '@/core/adapters/aeries/collect';
-import { isPortalUrl, portalUrls } from '@/core/adapters/aeries/urls';
+import { isAllowedWebViewUrl, isPortalUrl, portalUrls } from '@/core/adapters/aeries/urls';
 import type { Credentials, District } from '@/core/types';
 import { loadDistrict } from '@/storage/district';
 import { loadCredentials } from '@/storage/secure';
@@ -30,7 +30,8 @@ export function PortalSession() {
     let cancelled = false;
     collector.current = new WebPortalCollector();
     stage.current = 'start';
-    void Promise.all([loadDistrict(), loadCredentials()]).then(([district, credentials]) => {
+    void loadDistrict().then(async (district) => {
+      const credentials = district ? await loadCredentials(district.baseUrl) : null;
       if (cancelled) return;
       if (!district || !credentials) useWebSession.getState().finish(null);
       else setCtx({ district, credentials });
@@ -51,6 +52,11 @@ export function PortalSession() {
         key={pending.id}
         ref={web}
         source={{ uri: urls.dashboard }}
+        // '*' hands every URL to the check below. A narrower whitelist would make the web view open
+        // the blocked URL in another app instead, which is what we are trying to stop.
+        originWhitelist={['*']}
+        onShouldStartLoadWithRequest={(req) => isAllowedWebViewUrl(req.url)}
+        setSupportMultipleWindows={false}
         onLoadEnd={(e) => {
           const url = e.nativeEvent.url;
           if (!isPortalUrl(urls.base, url)) return; // an SSO provider page: wait for it to come back

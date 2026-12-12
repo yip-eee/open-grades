@@ -4,7 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { router, type Href } from 'expo-router';
 import { WebView } from 'react-native-webview';
 import { WebPortalCollector } from '@/core/adapters/aeries/collect';
-import { isPortalUrl, portalUrls } from '@/core/adapters/aeries/urls';
+import { isAllowedWebViewUrl, isPortalUrl, portalUrls } from '@/core/adapters/aeries/urls';
 import type { Credentials, District } from '@/core/types';
 import { loadDistrict } from '@/storage/district';
 import { saveCredentials } from '@/storage/secure';
@@ -37,7 +37,7 @@ export default function SignInScreen() {
     const data = collector.current.result();
     if (data) await commit(data, false);
     if (typed.current) {
-      await saveCredentials(typed.current);
+      await saveCredentials(typed.current, urls.base);
       useGrades.getState().setStatus('idle');
       await afterSignIn();
     }
@@ -80,6 +80,11 @@ export default function SignInScreen() {
         ref={web}
         source={{ uri: urls.login }}
         injectedJavaScript={CAPTURE_LOGIN}
+        // '*' hands every URL to the check below. A narrower whitelist would make the web view open
+        // the blocked URL in another app instead, which is what we are trying to stop.
+        originWhitelist={['*']}
+        onShouldStartLoadWithRequest={(req) => isAllowedWebViewUrl(req.url)}
+        setSupportMultipleWindows={false}
         onLoadEnd={(e) => {
           const url = e.nativeEvent.url;
           if (!isPortalUrl(urls.base, url) || /LoginParent\.aspx/i.test(url) || fetched.current) return;

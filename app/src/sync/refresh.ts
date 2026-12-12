@@ -51,7 +51,8 @@ export function refresh(reason: RefreshReason): Promise<RefreshResult> {
 
 async function doRefresh(reason: RefreshReason): Promise<RefreshResult> {
   const store = useGrades.getState();
-  const [credentials, district] = await Promise.all([loadCredentials(), loadDistrict()]);
+  const district = await loadDistrict();
+  const credentials = district ? await loadCredentials(district.baseUrl) : null;
   if (!credentials || !district) {
     store.setStatus('signed-out');
     return { ok: false, changes: 0, error: 'signed-out' };
