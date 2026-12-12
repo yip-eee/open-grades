@@ -58,12 +58,29 @@ Failures back off 2, 4, 8... minutes up to the interval. Tokens that APNs or FCM
 `.env`, `*.p8`, `*service-account*.json` and `*.db` are git-ignored. On hosts without a filesystem
 for secrets, use the `_B64` variables: `base64 -i AuthKey_XXXX.p8 | tr -d '\n'`.
 
-## Deploying
+## Deploying (Fly.io, fits in the free plan)
 
-Any host that runs Node 22 with a small persistent disk for the SQLite file (Fly.io with a volume,
-Railway, Render with a disk, a $5 VPS). Terminate TLS in front of it (the platform's HTTPS or
-Caddy/nginx), set `TRUST_PROXY=true` only in that setup, and keep `DB_PATH` on the persistent disk.
-Run a single instance: the scheduler isn't designed for several replicas sharing one database.
+Fly's free plan includes $5 of usage a month once a card is added. This server uses about $2.40:
+a 256 MB machine ($2.19), a 1 GB volume ($0.15) and a few cents of bandwidth. HTTPS on
+`<app>.fly.dev` and a shared IPv4 address are included. Run these on your Mac from `nudge-server/`:
+
+```sh
+brew install flyctl
+fly auth signup            # or: fly auth login. Then add a card at fly.io/dashboard to unlock the $5 plan
+fly launch --copy-config --no-deploy --name open-grades-nudge   # say no to databases/Redis
+fly volumes create nudge_data --size 1 --region iad --yes
+fly secrets set FCM_SERVICE_ACCOUNT_B64="$(base64 -i firebase-service-account.json | tr -d '\n')"
+fly deploy --ha=false      # one machine: the scheduler isn't built for replicas
+curl https://open-grades-nudge.fly.dev/healthz   # -> ok
+fly logs                   # should NOT say "FCM not configured"
+```
+
+Later, for iPhones: `fly secrets set APNS_KEY_ID=... APNS_TEAM_ID=... APNS_BUNDLE_ID=io.github.yipeee.opengrades APNS_PRODUCTION=true APNS_KEY_B64="$(base64 -i AuthKey_XXXX.p8 | tr -d '\n')"`.
+Secrets are encrypted by Fly and never stored in the repo. Put the server URL in the app's
+nudge server setting (`https://open-grades-nudge.fly.dev`).
+
+Any other host works too if it runs Node 22 with a small persistent disk for `DB_PATH`,
+terminates TLS in front, and runs a single instance. Set `TRUST_PROXY=true` only behind a proxy.
 
 ## Security notes
 
