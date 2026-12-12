@@ -31,6 +31,8 @@
       [
         "expo-widgets",
         {
+          "groupIdentifier": "group.io.github.yipeee.opengrades",
+          "bundleIdentifier": "io.github.yipeee.opengrades.ExpoWidgetsTarget",
           "enableAndroid": true,
           "frequentUpdates": true,
           "widgets": [
