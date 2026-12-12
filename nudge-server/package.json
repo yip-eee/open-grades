@@ -1,0 +1,17 @@
+{
+  "name": "open-grades-nudge-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Sends silent wake-up pushes so the app refreshes grades in the background. Stores push tokens only.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "node --watch --experimental-strip-types src/index.ts",
+    "start": "node --experimental-strip-types src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "~6.0.3"
+  }
+}
