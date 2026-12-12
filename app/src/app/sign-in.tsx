@@ -10,7 +10,8 @@ import { loadDistrict } from '@/storage/district';
 import { saveCredentials } from '@/storage/secure';
 import { useSettings } from '@/storage/settings';
 import { useGrades } from '@/state/grades';
-import { CAPTURE_LOGIN, fetchAllScript, type PortalMessage } from '@/sync/portal-scripts';
+import * as Crypto from 'expo-crypto';
+import { captureLoginScript, fetchAllScript, newNonce, parsePortalMessage, type PortalMessage } from '@/sync/portal-scripts';
 import { commit } from '@/sync/refresh';
 
 // The person signs in on their school's real portal page. When they press Sign In we keep the
@@ -22,6 +23,7 @@ export default function SignInScreen() {
   const typed = useRef<Credentials | null>(null);
   const fetched = useRef(false);
   const collector = useRef(new WebPortalCollector());
+  const nonce = useRef(newNonce(Crypto.getRandomBytes)).current;
 
   useEffect(() => {
     void loadDistrict().then((d) => {
@@ -79,7 +81,8 @@ export default function SignInScreen() {
       <WebView
         ref={web}
         source={{ uri: urls.login }}
-        injectedJavaScript={CAPTURE_LOGIN}
+        injectedJavaScript={captureLoginScript(nonce)}
+        injectedJavaScriptForMainFrameOnly
         // '*' hands every URL to the check below. A narrower whitelist would make the web view open
         // the blocked URL in another app instead, which is what we are trying to stop.
         originWhitelist={['*']}
@@ -91,15 +94,12 @@ export default function SignInScreen() {
           // Signed in: we're on a portal page that isn't the login page.
           fetched.current = true;
           setLoading(true);
-          web.current?.injectJavaScript(fetchAllScript(urls.base));
+          web.current?.injectJavaScript(fetchAllScript(nonce, urls.base));
         }}
         onMessage={(e) => {
           if (!isPortalUrl(urls.base, e.nativeEvent.url)) return; // only trust the portal's own pages
-          try {
-            onPortalMessage(JSON.parse(e.nativeEvent.data) as PortalMessage);
-          } catch {
-            // not one of ours
-          }
+          const msg = parsePortalMessage(e.nativeEvent.data, nonce);
+          if (msg) onPortalMessage(msg);
         }}
       />
       {loading && (
