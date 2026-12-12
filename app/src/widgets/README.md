@@ -45,7 +45,8 @@ import { startClassCountdown, stopClassCountdown, isClassCountdownRunning } from
   it goes stale and shows the next class. Remote updates through APNs (via the nudge server) would need
   `enablePushNotifications` and a paid Apple team.
 
-## Placeholders to change before release
+## IDs
 
-- Bundle ID `com.example.opengrades` (app group `group.com.example.opengrades`, widget target
-  `com.example.opengrades.ExpoWidgetsTarget`) come from `app.json`.
+- App: `io.github.yipeee.opengrades` (`ios.bundleIdentifier` and `android.package` in `app.json`).
+- Widget extension: `io.github.yipeee.opengrades.ExpoWidgetsTarget`. App group shared by the app and the widgets:
+  `group.io.github.yipeee.opengrades`. Both are set in the `expo-widgets` plugin options; change them together with the app ID.

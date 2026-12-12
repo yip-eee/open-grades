@@ -2,10 +2,19 @@
   <!-- Lets Android 16+ show the countdown as a Live Update (status bar chip, top of the shade). -->
   <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- Put the countdown back after a restart or a clock change. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
   <application>
     <receiver
       android:name="expo.modules.classcountdown.CountdownReceiver"
-      android:exported="false" />
+      android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+    </receiver>
   </application>
 </manifest>
