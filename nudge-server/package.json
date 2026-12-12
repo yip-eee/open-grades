@@ -4,11 +4,14 @@
   "private": true,
   "type": "module",
   "description": "Sends silent wake-up pushes so the app refreshes grades in the background. Stores push tokens only.",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
-    "dev": "node --watch --experimental-strip-types src/index.ts",
-    "start": "node --experimental-strip-types src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "dev": "node --watch --experimental-strip-types --no-warnings=ExperimentalWarning src/index.ts",
+    "start": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test test/*.test.ts"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
