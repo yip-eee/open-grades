@@ -28,7 +28,119 @@
       "expo-secure-store",
       "expo-sqlite",
       "expo-background-task",
-      "expo-widgets",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "frequentUpdates": true,
+          "widgets": [
+            {
+              "name": "GradesWidget",
+              "displayName": "Grades",
+              "description": "Your class grades at a glance.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "configuration": {
+                  "title": "Grades",
+                  "description": "Show all classes or one class.",
+                  "parameters": {
+                    "focus": {
+                      "title": "Class",
+                      "type": "enum",
+                      "dynamic": true,
+                      "values": [
+                        {
+                          "name": "All classes",
+                          "value": "all"
+                        }
+                      ],
+                      "default": "all"
+                    }
+                  }
+                },
+                "initialLayout": "src/widgets/ios/GradesWidget.tsx"
+              },
+              "android": {
+                "minWidth": 180,
+                "minHeight": 110,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "src/widgets/android/GradesWidget.tsx"
+              }
+            },
+            {
+              "name": "NextClassWidget",
+              "displayName": "Next class",
+              "description": "Your current or next class with a countdown.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium",
+                  "accessoryCircular",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ],
+                "initialLayout": "src/widgets/ios/NextClassWidget.tsx"
+              },
+              "android": {
+                "minWidth": 180,
+                "minHeight": 110,
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "src/widgets/android/NextClassWidget.tsx"
+              }
+            },
+            {
+              "name": "GpaWidget",
+              "displayName": "GPA",
+              "description": "Your GPA, weighted and unweighted.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "accessoryCircular",
+                  "accessoryRectangular",
+                  "accessoryInline"
+                ],
+                "initialLayout": "src/widgets/ios/GpaWidget.tsx"
+              },
+              "android": {
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "src/widgets/android/GpaWidget.tsx"
+              }
+            },
+            {
+              "name": "RecentWidget",
+              "displayName": "Recently graded",
+              "description": "Your newest graded assignments.",
+              "ios": {
+                "supportedFamilies": [
+                  "systemMedium",
+                  "systemLarge"
+                ],
+                "initialLayout": "src/widgets/ios/RecentWidget.tsx"
+              },
+              "android": {
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both",
+                "initialLayout": "src/widgets/android/RecentWidget.tsx"
+              }
+            }
+          ]
+        }
+      ],
       "expo-web-browser",
       [
         "expo-notifications",
