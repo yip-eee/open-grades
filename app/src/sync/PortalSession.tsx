@@ -10,7 +10,8 @@ import { isAllowedWebViewUrl, isPortalUrl, portalUrls } from '@/core/adapters/ae
 import type { Credentials, District } from '@/core/types';
 import { loadDistrict } from '@/storage/district';
 import { loadCredentials } from '@/storage/secure';
-import { autoLoginScript, fetchAllScript, type PortalMessage } from './portal-scripts';
+import * as Crypto from 'expo-crypto';
+import { autoLoginScript, fetchAllScript, newNonce, parsePortalMessage } from './portal-scripts';
 import { useWebSession } from './web-session';
 
 const TIMEOUT_MS = 60_000;
@@ -21,6 +22,7 @@ export function PortalSession() {
   const web = useRef<React.ComponentRef<typeof WebView>>(null);
   const collector = useRef(new WebPortalCollector());
   const stage = useRef<'start' | 'login' | 'fetch'>('start');
+  const nonce = useRef('');
 
   useEffect(() => {
     if (!pending) {
@@ -30,6 +32,7 @@ export function PortalSession() {
     let cancelled = false;
     collector.current = new WebPortalCollector();
     stage.current = 'start';
+    nonce.current = newNonce(Crypto.getRandomBytes); // new for every request
     void loadDistrict().then(async (district) => {
       const credentials = district ? await loadCredentials(district.baseUrl) : null;
       if (cancelled) return;
@@ -57,6 +60,7 @@ export function PortalSession() {
         originWhitelist={['*']}
         onShouldStartLoadWithRequest={(req) => isAllowedWebViewUrl(req.url)}
         setSupportMultipleWindows={false}
+        injectedJavaScriptForMainFrameOnly
         onLoadEnd={(e) => {
           const url = e.nativeEvent.url;
           if (!isPortalUrl(urls.base, url)) return; // an SSO provider page: wait for it to come back
@@ -64,20 +68,16 @@ export function PortalSession() {
             if (stage.current === 'login') return; // already tried once: the timeout ends it
             stage.current = 'login';
             const c = ctx.credentials;
-            web.current?.injectJavaScript(autoLoginScript(c.username, c.kind === 'password' ? c.password : null));
+            web.current?.injectJavaScript(autoLoginScript(nonce.current, c.username, c.kind === 'password' ? c.password : null));
           } else if (stage.current !== 'fetch') {
             stage.current = 'fetch';
-            web.current?.injectJavaScript(fetchAllScript(urls.base));
+            web.current?.injectJavaScript(fetchAllScript(nonce.current, urls.base));
           }
         }}
         onMessage={(e) => {
           if (!isPortalUrl(urls.base, e.nativeEvent.url)) return; // only trust the portal's own pages
-          let msg: PortalMessage;
-          try {
-            msg = JSON.parse(e.nativeEvent.data) as PortalMessage;
-          } catch {
-            return;
-          }
+          const msg = parsePortalMessage(e.nativeEvent.data, nonce.current);
+          if (!msg) return;
           if (msg.type === 'summary') collector.current.addSummary(msg.text);
           else if (msg.type === 'gradebook') collector.current.addGradebook(msg.gradebookId, msg.html);
           else if (msg.type === 'attendance') collector.current.addAttendance(msg.html);

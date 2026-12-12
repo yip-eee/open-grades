@@ -1,5 +1,10 @@
 // JavaScript that runs inside the portal web view. Each script reports back with
 // window.ReactNativeWebView.postMessage(JSON.stringify(message)).
+//
+// Every message carries a per-session nonce that only our injected scripts know. On iOS the message
+// bridge is reachable from every frame, so a frame inside a portal page could otherwise post fake
+// grades or a fake sign-in. Scripts are injected into the main frame only, and the nonce lives in
+// their closure, so other frames can't read it.
 import { portalUrls } from '@/core/adapters/aeries/urls';
 
 export type PortalMessage =
@@ -11,14 +16,42 @@ export type PortalMessage =
   | { type: 'error'; where: string; message: string }
   | { type: 'done' };
 
+const TYPES = new Set(['credentials', 'summary', 'gradebook', 'attendance', 'login-failed', 'error', 'done']);
+
+/** A fresh nonce for one web view session (hex, 128 bits). */
+export function newNonce(randomBytes: (n: number) => Uint8Array): string {
+  return Array.from(randomBytes(16), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** JS for a send() that stamps the nonce on each message. */
+function sender(nonce: string): string {
+  return `function send(m) { m.n = ${JSON.stringify(nonce)}; window.ReactNativeWebView.postMessage(JSON.stringify(m)); }`;
+}
+
+/** Our message, or null for anything else: bad JSON, an unknown type, or a missing or wrong nonce. */
+export function parsePortalMessage(data: string, nonce: string): PortalMessage | null {
+  let m: unknown;
+  try {
+    m = JSON.parse(data);
+  } catch {
+    return null;
+  }
+  if (typeof m !== 'object' || m === null) return null;
+  const { n, ...msg } = m as { n?: unknown; type?: unknown };
+  if (typeof n !== 'string' || n.length < 32 || n !== nonce) return null;
+  if (typeof msg.type !== 'string' || !TYPES.has(msg.type)) return null;
+  return msg as PortalMessage;
+}
+
 /**
  * Watches the Aeries sign-in form and sends the username (and password, for Aeries accounts) to the
  * app when the person presses Sign In, so the app can keep them signed in. Nothing is sent anywhere else.
  */
-export const CAPTURE_LOGIN = `
+export function captureLoginScript(nonce: string): string {
+  return `
 (function () {
   if (window.__ogCapture) return; window.__ogCapture = true;
-  function send(m) { window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
+  ${sender(nonce)}
   function grab() {
     var u = document.querySelector('input[name=portalAccountUsername]');
     var p = document.querySelector('input[name=portalAccountPassword]');
@@ -34,13 +67,14 @@ export const CAPTURE_LOGIN = `
 })();
 true;
 `;
+}
 
 /** Fills in the saved sign-in and presses Sign In (password accounts) or Continue (SSO accounts). */
-export function autoLoginScript(username: string, password: string | null): string {
+export function autoLoginScript(nonce: string, username: string, password: string | null): string {
   // JSON.stringify makes the values safe to embed as JS string literals.
   return `
 (function () {
-  function send(m) { window.ReactNativeWebView.postMessage(JSON.stringify(m)); }
+  ${sender(nonce)}
   var tries = 0;
   function step() {
     tries++;
@@ -73,11 +107,11 @@ true;
 }
 
 /** Fetches the class summary and every class's gradebook page with the signed-in cookies. */
-export function fetchAllScript(baseUrl: string): string {
+export function fetchAllScript(nonce: string, baseUrl: string): string {
   const { base, classSummary, attendance } = portalUrls(baseUrl);
   return `
 (async function () {
-  const send = (m) => window.ReactNativeWebView.postMessage(JSON.stringify(m));
+  ${sender(nonce)}
   try {
     const res = await fetch(${JSON.stringify(classSummary)} + '&_=' + Date.now(), { credentials: 'include' });
     const text = await res.text();
