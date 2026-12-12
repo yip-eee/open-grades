@@ -38,4 +38,4 @@ npm test                # Vitest (src/core)
 npm run typecheck
 ```
 
-Before release: replace `com.example.opengrades` in `app/app.json` with your own bundle ID.
+App ID (iOS bundle ID and Android package): `io.github.yipeee.opengrades`.
