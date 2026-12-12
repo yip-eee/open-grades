@@ -112,6 +112,9 @@ describe('grades widget', () => {
     expect(g.updated).toBe('Updated 7:00 AM');
     expect(buildGrades(inputs({ gradeDisplay: 'letter' })).rows[0].grade).toBe('A-');
     expect(buildGrades(inputs({ gradeDisplay: 'percent', decimals: 0 })).rows[0].grade).toBe('91%');
+    const pts = buildGrades(inputs({ gradeDisplay: 'points', pointsFor: (l) => (l === 'A-' ? 3.7 : l === 'B+' ? 3.3 : null) }));
+    expect(pts.rows.map((r) => r.grade)).toEqual(['3.7 · A-', '3.3 · B+', '—']);
+    expect(buildGrades(inputs({ gradeDisplay: 'points' })).rows[0].grade).toBe('A- · 91.4%'); // no scale: falls back
   });
 
   it('leaves hidden classes out and follows the custom order', () => {

@@ -108,8 +108,10 @@ export interface WidgetInputs {
   classes: SchoolClass[];
   assignments: Record<string, Assignment[]>;
   prefs: Record<string, { nickname?: string; color?: string; hidden?: boolean; order?: number }>;
-  gradeDisplay: 'letter' | 'percent' | 'both';
+  gradeDisplay: 'letter' | 'percent' | 'both' | 'points';
   decimals: number;
+  /** Grade points for a letter on the student's scale (for the 'points' display), e.g. 'A-' -> 4. */
+  pointsFor?: (letter: string) => number | null;
   blur: boolean;
   accent: string;
   fetchedAt?: string;
@@ -151,9 +153,14 @@ function fmtGpa(g: number | null): string {
   return g == null || !Number.isFinite(g) ? '—' : g.toFixed(2);
 }
 
-function gradeText(letter: string, percent: string, display: WidgetInputs['gradeDisplay']): string {
+function gradeText(letter: string, percent: string, display: WidgetInputs['gradeDisplay'], pointsFor?: WidgetInputs['pointsFor']): string {
   const hasLetter = letter !== '' && letter !== '—';
   const hasPercent = percent !== '—';
+  if (display === 'points') {
+    const pts = hasLetter && pointsFor ? pointsFor(letter) : null;
+    if (pts != null && Number.isFinite(pts)) return `${pts.toFixed(1)} · ${letter}`;
+    display = 'both';
+  }
   if (display === 'letter') return hasLetter ? letter : percent;
   if (display === 'percent') return hasPercent ? percent : letter || '—';
   if (hasLetter && hasPercent) return `${letter} · ${percent}`;
@@ -192,7 +199,7 @@ export function buildGrades(inputs: WidgetInputs): GradesWidgetProps {
     return {
       id: c.id,
       name: c.title,
-      grade: inputs.blur ? MASK : gradeText(letter, percent, inputs.gradeDisplay),
+      grade: inputs.blur ? MASK : gradeText(letter, percent, inputs.gradeDisplay, inputs.pointsFor),
       letter: inputs.blur ? MASK : letter || '—',
       percent: inputs.blur ? MASK : percent,
       fraction: inputs.blur ? 0 : fraction,

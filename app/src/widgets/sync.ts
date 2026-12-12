@@ -3,7 +3,7 @@
 // refresh (foreground, pull, background task, nudge push) that updates the grade store updates the
 // widgets too. Widgets only ever see the small, pre-formatted props built in ./model.ts.
 import { AppState, Platform } from 'react-native';
-import { gpaDetail, type GpaCourse, type GpaMode } from '@/core/grades';
+import { gpaDetail, gradePoints, type GpaCourse, type GpaMode } from '@/core/grades';
 import type { ScheduleEntry } from '@/core/types';
 import { buildScale, resolveLevel } from '@/features/gpa';
 import { entriesForDay } from '@/features/planner';
@@ -81,6 +81,7 @@ export function collectInputs(now = new Date()): WidgetInputs {
     assignments: grades.assignments,
     prefs: s.classes,
     gradeDisplay: s.gradeDisplay,
+    pointsFor: (letter) => gradePoints(letter, buildScale(s.gpa)),
     decimals: s.decimals,
     // Privacy lock on means grades stay off the Home and Lock Screen too.
     blur: s.blurInWidgets || s.privacyLock,
