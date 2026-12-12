@@ -1,0 +1,286 @@
+// Planner: a week strip, each day's bell schedule with your classes, your own events,
+// and an Upcoming list of assignments that are due soon.
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { Assignment } from '@/core/types';
+import { useGrades } from '@/state/grades';
+import { useSettings } from '@/storage/settings';
+import { useTheme } from '@/theme';
+import { DEMO_BELL_SCHEDULES } from '@/mock/demo';
+import { addDays, dayKey, dayTypeFor, entriesForDay, occursOn, relativeDays, sameDay, schoolDayNumber, timeLabel } from '@/features/planner';
+import { useDisplayClasses } from '@/components/grades/colors';
+import { parseDay, shortDate } from '@/components/class/weeks';
+import { Card, Empty, Segmented } from '@/components/ui';
+import { isClassCountdownRunning, startClassCountdown, stopClassCountdown } from '@/widgets';
+
+const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+export default function PlannerScreen() {
+  const t = useTheme();
+  const insets = useSafeAreaInsets();
+  const today = useMemo(() => addDays(new Date(), 0), []);
+  const [mode, setMode] = useState<'schedule' | 'upcoming'>('schedule');
+  const [selected, setSelected] = useState(today);
+  const weekStart = addDays(selected, -selected.getDay());
+
+  return (
+    <View style={{ flex: 1, backgroundColor: t.background, paddingTop: insets.top }}>
+      {mode === 'schedule' ? (
+        <>
+          <View style={styles.header}>
+            <Text style={[styles.month, { color: t.text }]}>{MONTHS[selected.getMonth()]}</Text>
+            <Pressable onPress={() => router.push({ pathname: '/event-new', params: { date: dayKey(selected) } })} hitSlop={12} accessibilityLabel="Add event">
+              <Text style={[styles.plus, { color: t.accent }]}>＋</Text>
+            </Pressable>
+          </View>
+          <WeekStrip start={weekStart} selected={selected} today={today} onSelect={setSelected} />
+          <CountdownButton />
+          <DayList from={selected} today={today} />
+        </>
+      ) : (
+        <Upcoming today={today} />
+      )}
+      <Segmented
+        style={{ margin: 12 }}
+        value={mode}
+        onChange={(v) => setMode(v as 'schedule' | 'upcoming')}
+        options={[
+          { value: 'schedule', label: 'Schedule' },
+          { value: 'upcoming', label: 'Upcoming' },
+        ]}
+      />
+    </View>
+  );
+}
+
+/** Starts or stops the Lock Screen class countdown (Live Activity / Android live notification). */
+function CountdownButton() {
+  const t = useTheme();
+  const [running, setRunning] = useState(() => isClassCountdownRunning());
+  const [note, setNote] = useState('');
+  return (
+    <Pressable
+      onPress={async () => {
+        if (running) {
+          await stopClassCountdown();
+          setRunning(false);
+          setNote('');
+        } else {
+          const ok = await startClassCountdown();
+          setRunning(ok);
+          setNote(ok ? '' : 'No more classes today, or notifications are off.');
+        }
+      }}
+      style={[styles.countdown, { borderColor: t.border, backgroundColor: t.card }]}
+    >
+      <Text style={{ color: t.accent, fontWeight: '600' }}>{running ? 'Stop class countdown' : 'Start class countdown on Lock Screen'}</Text>
+      {note ? <Text style={{ color: t.muted, fontSize: 12 }}>{note}</Text> : null}
+    </Pressable>
+  );
+}
+
+function WeekStrip({ start, selected, today, onSelect }: { start: Date; selected: Date; today: Date; onSelect(d: Date): void }) {
+  const t = useTheme();
+  const overrides = useSettings((s) => s.dayTypes);
+  return (
+    <View style={styles.strip}>
+      <Pressable onPress={() => onSelect(addDays(selected, -7))} hitSlop={8}>
+        <Text style={[styles.arrow, { color: t.muted }]}>‹</Text>
+      </Pressable>
+      {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d) => {
+        const on = sameDay(d, selected);
+        const type = dayTypeFor(d, overrides);
+        return (
+          <Pressable key={dayKey(d)} onPress={() => onSelect(d)} style={[styles.day, on && { backgroundColor: t.accent }]}>
+            <Text style={[styles.dow, { color: on ? t.onAccent : t.muted }]}>{DOW[d.getDay()]}</Text>
+            <Text style={[styles.dateNum, { color: on ? t.onAccent : sameDay(d, today) ? t.accent : t.text }]}>{d.getDate()}</Text>
+            <Text style={[styles.type, { color: on ? t.onAccent : t.muted }]} numberOfLines={1}>
+              {type ? DEMO_BELL_SCHEDULES[type]?.name : '–'}
+            </Text>
+          </Pressable>
+        );
+      })}
+      <Pressable onPress={() => onSelect(addDays(selected, 7))} hitSlop={8}>
+        <Text style={[styles.arrow, { color: t.muted }]}>›</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function DayList({ from, today }: { from: Date; today: Date }) {
+  const t = useTheme();
+  const classes = useGrades((s) => s.classes);
+  const display = useDisplayClasses(true);
+  const { dayTypes, events, firstDayOfSchool, schoolDays } = useSettings();
+  const [changing, setChanging] = useState<string | null>(null);
+
+  return (
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 12 }}>
+      {Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => {
+        const key = dayKey(d);
+        const type = dayTypeFor(d, dayTypes);
+        const entries = entriesForDay(d, classes, dayTypes);
+        const dayEvents = events.filter((e) => occursOn(e, d));
+        const n = type ? schoolDayNumber(d, firstDayOfSchool) : null;
+        const label = `${sameDay(d, today) ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'long' })}, ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+        return (
+          <View key={key} style={{ marginBottom: 8 }}>
+            <Text style={[styles.dayTitle, { color: t.text }]}>
+              {label}
+              {n != null && n <= schoolDays ? <Text style={{ color: t.muted }}>{`  ·  Day ${n}/${schoolDays}`}</Text> : null}
+            </Text>
+
+            {type !== null || dayTypes[key] ? (
+              <Card style={{ marginBottom: 8 }}>
+                <View style={styles.typeRow}>
+                  <Text style={{ color: t.text, fontSize: 15 }}>🔔  {type ? DEMO_BELL_SCHEDULES[type].name : 'No school'}</Text>
+                  <Pressable onPress={() => setChanging(changing === key ? null : key)} style={[styles.change, { backgroundColor: t.elevated }]}>
+                    <Text style={{ color: t.text, fontSize: 13, fontWeight: '600' }}>Change</Text>
+                  </Pressable>
+                </View>
+                {changing === key && (
+                  <View style={styles.choices}>
+                    {[...Object.entries(DEMO_BELL_SCHEDULES).map(([id, b]) => [id, b.name] as const), ['none', 'No school'] as const].map(([id, name]) => (
+                      <Pressable
+                        key={id}
+                        onPress={() => {
+                          useSettings.getState().update({ dayTypes: { ...dayTypes, [key]: id } });
+                          setChanging(null);
+                        }}
+                        style={[styles.choice, { borderColor: t.border }]}
+                      >
+                        <Text style={{ color: t.text }}>{name}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                )}
+              </Card>
+            ) : null}
+
+            {entries.map((e) => {
+              const c = display.find((x) => x.id === e.classId);
+              return (
+                <Pressable
+                  key={e.period}
+                  onPress={() => e.classId && router.push({ pathname: '/class/[id]', params: { id: e.classId } })}
+                  style={[styles.classCard, { backgroundColor: c?.color ?? t.accent }]}
+                >
+                  <Text style={styles.className}>{c?.title ?? e.name}</Text>
+                  <Text style={styles.classMeta}>
+                    {e.start}–{e.end}
+                    {e.room ? ` · Room ${e.room}` : ''}
+                  </Text>
+                </Pressable>
+              );
+            })}
+
+            {dayEvents.map((e) => (
+              <Card key={e.id} style={{ marginBottom: 8 }}>
+                <Pressable onLongPress={() => useSettings.getState().removeEvent(e.id)} style={{ padding: 12 }}>
+                  <Text style={{ color: t.text, fontSize: 15, fontWeight: '600' }}>{e.title}</Text>
+                  <Text style={{ color: t.muted, fontSize: 13 }}>
+                    {e.allDay ? 'All day' : `${timeLabel(e.start)}–${timeLabel(e.end)}`}
+                    {e.repeat !== 'none' ? ` · repeats ${e.repeat}` : ''} · hold to delete
+                  </Text>
+                </Pressable>
+              </Card>
+            ))}
+
+            {!entries.length && !dayEvents.length && (
+              <Card style={{ marginBottom: 8 }}>
+                <Text style={[styles.none, { color: t.muted }]}>No events</Text>
+              </Card>
+            )}
+          </View>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+function Upcoming({ today }: { today: Date }) {
+  const t = useTheme();
+  const assignments = useGrades((s) => s.assignments);
+  const classes = useDisplayClasses(true);
+  const groups = useMemo(() => {
+    const todayKey = dayKey(today);
+    const endOfWeek = addDays(today, 6 - today.getDay());
+    const endOfNext = addDays(endOfWeek, 7);
+    const items = Object.values(assignments)
+      .flat()
+      .filter((a): a is Assignment & { dueDate: string } => !!a.dueDate && a.dueDate >= todayKey && a.points == null)
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+    const out: { title: string; items: typeof items }[] = [
+      { title: 'This week', items: items.filter((a) => parseDay(a.dueDate) <= endOfWeek) },
+      { title: 'Next week', items: items.filter((a) => parseDay(a.dueDate) > endOfWeek && parseDay(a.dueDate) <= endOfNext) },
+      { title: 'Later', items: items.filter((a) => parseDay(a.dueDate) > endOfNext) },
+    ];
+    return out.filter((g) => g.items.length);
+  }, [assignments, today]);
+
+  return (
+    <ScrollView style={{ flex: 1 }}>
+      <Text style={[styles.bigTitle, { color: t.text }]}>Upcoming</Text>
+      {groups.length === 0 && <Empty title="Nothing due" text="Assignments with a future due date show up here." />}
+      {groups.map((g) => (
+        <View key={g.title}>
+          <Text style={[styles.groupTitle, { color: t.muted }]}>{g.title.toUpperCase()}</Text>
+          <Card>
+            {g.items.map((a, i) => {
+              const c = classes.find((x) => x.id === a.classId);
+              const due = parseDay(a.dueDate);
+              return (
+                <Pressable
+                  key={a.id}
+                  onPress={() => router.push({ pathname: '/class/[id]', params: { id: a.classId } })}
+                  style={[styles.upRow, i < g.items.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }]}
+                >
+                  <View style={[styles.bar, { backgroundColor: c?.color ?? t.accent }]} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>{a.name}</Text>
+                    <Text style={{ color: t.muted, fontSize: 13 }}>{c?.title ?? ''}</Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end' }}>
+                    <Text style={{ color: t.text, fontSize: 13 }}>{relativeDays(due, today)}</Text>
+                    <Text style={{ color: t.muted, fontSize: 13 }}>
+                      on {due.toLocaleDateString('en-US', { weekday: 'short' })} {shortDate(due)}
+                    </Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </Card>
+        </View>
+      ))}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  countdown: { marginHorizontal: 16, marginBottom: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 8, alignItems: 'center' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8 },
+  month: { fontSize: 22, fontWeight: '800' },
+  plus: { fontSize: 26, fontWeight: '600' },
+  strip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 10 },
+  arrow: { fontSize: 24, paddingHorizontal: 4 },
+  day: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10 },
+  dow: { fontSize: 10, fontWeight: '700' },
+  dateNum: { fontSize: 20, fontWeight: '700', marginVertical: 2 },
+  type: { fontSize: 9 },
+  dayTitle: { fontSize: 18, fontWeight: '800', marginHorizontal: 20, marginTop: 14, marginBottom: 8 },
+  typeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12 },
+  change: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12, paddingBottom: 12 },
+  choice: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+  classCard: { marginHorizontal: 16, marginBottom: 8, borderRadius: 12, padding: 12 },
+  className: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  classMeta: { color: 'rgba(255,255,255,0.9)', fontSize: 13, marginTop: 2 },
+  none: { textAlign: 'center', padding: 14 },
+  bigTitle: { fontSize: 30, fontWeight: '800', marginHorizontal: 20, marginTop: 16, marginBottom: 12 },
+  groupTitle: { fontSize: 13, fontWeight: '700', marginHorizontal: 20, marginBottom: 6 },
+  upRow: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 },
+  bar: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
+});

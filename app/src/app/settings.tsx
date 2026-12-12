@@ -1,0 +1,193 @@
+// Settings: appearance, alerts, privacy, school calendar, accounts. Everything here is free.
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import Constants from 'expo-constants';
+import { useGrades } from '@/state/grades';
+import { useUi } from '@/state/ui';
+import { useSettings, type GradeDisplay, type ThemeMode } from '@/storage/settings';
+import { useTheme } from '@/theme';
+import { addDays, dayKey } from '@/features/planner';
+import { loadDemoData } from '@/mock/demo';
+import { useAttendance } from '@/features/attendance';
+import { refresh, signOut } from '@/sync/refresh';
+import { clearWidgets } from '@/widgets';
+import { loadDistrict } from '@/storage/district';
+import { parseDay } from '@/components/class/weeks';
+import { CLASS_COLORS } from '@/components/grades/colors';
+import { Card, Field, ListRow, Segmented, SectionLabel, Stepper, ToggleRow } from '@/components/ui';
+
+const ACCENTS = ['#0F766E', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#16A34A', '#475569'];
+
+export default function SettingsScreen() {
+  const t = useTheme();
+  const s = useSettings();
+  const classes = useGrades((x) => x.classes);
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const [school, setSchool] = useState<string | null>(null);
+  // Re-read when grades change, which happens after picking a school and signing in.
+  const fetchedAt = useGrades((x) => x.fetchedAt);
+  useEffect(() => {
+    loadDistrict()
+      .then((d) => setSchool(d?.name ?? null))
+      .catch(() => setSchool(null));
+  }, [fetchedAt]);
+
+  const customize = () => {
+    useUi.getState().setCustomizing(true);
+    router.navigate('/');
+  };
+
+  return (
+    <ScrollView style={{ flex: 1, backgroundColor: t.background }} contentContainerStyle={{ paddingVertical: 16, paddingBottom: 48 }}>
+      <SectionLabel>Appearance</SectionLabel>
+      <Card>
+        <ListRow title="Customize class colours, names and order" chevron onPress={customize} tone="accent" />
+        <View style={styles.block}>
+          <Text style={[styles.label, { color: t.muted }]}>Theme</Text>
+          <Segmented
+            value={s.theme}
+            onChange={(theme: ThemeMode) => s.update({ theme })}
+            options={[
+              { value: 'system', label: 'System' },
+              { value: 'light', label: 'Light' },
+              { value: 'dark', label: 'Dark' },
+              { value: 'black', label: 'Black' },
+            ]}
+          />
+        </View>
+        <View style={styles.block}>
+          <Text style={[styles.label, { color: t.muted }]}>Accent colour</Text>
+          <View style={styles.swatches}>
+            {ACCENTS.map((hex) => (
+              <Pressable key={hex} onPress={() => s.update({ accent: hex })} style={[styles.swatch, { backgroundColor: hex }, s.accent === hex && { borderWidth: 3, borderColor: t.text }]} />
+            ))}
+          </View>
+        </View>
+        <View style={styles.block}>
+          <Text style={[styles.label, { color: t.muted }]}>Show grades as</Text>
+          <Segmented
+            value={s.gradeDisplay}
+            onChange={(gradeDisplay: GradeDisplay) => s.update({ gradeDisplay })}
+            options={[
+              { value: 'both', label: '% and letter' },
+              { value: 'percent', label: 'Percent' },
+              { value: 'letter', label: 'Letter' },
+              { value: 'points', label: '4.0' },
+            ]}
+          />
+        </View>
+        <ListRow title="Decimal places" right={<Stepper value={s.decimals} min={0} max={2} onChange={(v) => s.update({ decimals: v as 0 | 1 | 2 })} />} />
+        <ListRow last title="Reset appearance to defaults" tone="accent" onPress={s.resetAppearance} />
+      </Card>
+
+      <SectionLabel>Grade alerts</SectionLabel>
+      <Card>
+        <ToggleRow title="Notify me when grades change" value={s.alerts.enabled} onChange={(enabled) => s.update({ alerts: { ...s.alerts, enabled } })} />
+        <ListRow
+          title="Only if a class drops below"
+          subtitle="0 = any grade"
+          right={<Stepper value={s.alerts.onlyBelowPercent ?? 0} min={0} max={100} step={5} format={(v) => (v ? `${v}%` : 'Off')} onChange={(v) => s.update({ alerts: { ...s.alerts, onlyBelowPercent: v || undefined } })} />}
+        />
+        <ListRow
+          title="Ignore changes smaller than"
+          right={<Stepper value={s.alerts.minChangePercent ?? 0} min={0} max={10} step={0.5} format={(v) => (v ? `${v}%` : 'Off')} onChange={(v) => s.update({ alerts: { ...s.alerts, minChangePercent: v || undefined } })} />}
+        />
+        <ToggleRow
+          title="Absence and tardy alerts"
+          value={s.alerts.attendance !== false}
+          onChange={(attendance) => s.update({ alerts: { ...s.alerts, attendance } })}
+        />
+        <ListRow last title="Classes to alert about" subtitle={`${classes.filter((c) => s.classes[c.id]?.notify !== false).length} of ${classes.length}`} />
+        {classes.map((c, i) => (
+          <ToggleRow
+            key={c.id}
+            last={i === classes.length - 1}
+            title={`   ${s.classes[c.id]?.nickname || c.name}`}
+            value={s.classes[c.id]?.notify !== false}
+            onChange={(notify) => s.setClassPrefs(c.id, { notify })}
+          />
+        ))}
+      </Card>
+
+      <SectionLabel>Privacy</SectionLabel>
+      <Card>
+        <ToggleRow title="Lock with Face ID or fingerprint" value={s.privacyLock} onChange={(privacyLock) => s.update({ privacyLock })} />
+        <ToggleRow last title="Hide grades in widgets" value={s.blurInWidgets} onChange={(blurInWidgets) => s.update({ blurInWidgets })} />
+      </Card>
+
+      <SectionLabel>GPA and school year</SectionLabel>
+      <Card>
+        <ListRow title="GPA calculator" chevron onPress={() => router.push('/gpa')} />
+        <ListRow title="Credits per class" right={<Stepper value={s.gpa.defaultCredits} min={0.5} max={10} step={0.5} onChange={(defaultCredits) => s.setGpa({ defaultCredits })} />} />
+        <ListRow
+          title="First day of school"
+          right={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <Pressable hitSlop={8} onPress={() => s.update({ firstDayOfSchool: dayKey(addDays(parseDay(s.firstDayOfSchool), -1)) })}>
+                <Text style={{ color: t.accent, fontSize: 22 }}>‹</Text>
+              </Pressable>
+              <Text style={{ color: t.text }}>{parseDay(s.firstDayOfSchool).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</Text>
+              <Pressable hitSlop={8} onPress={() => s.update({ firstDayOfSchool: dayKey(addDays(parseDay(s.firstDayOfSchool), 1)) })}>
+                <Text style={{ color: t.accent, fontSize: 22 }}>›</Text>
+              </Pressable>
+            </View>
+          }
+        />
+        <ListRow last title="School days in the year" right={<Stepper value={s.schoolDays} min={100} max={200} step={1} onChange={(schoolDays) => s.update({ schoolDays })} />} />
+      </Card>
+
+      <SectionLabel>Accounts</SectionLabel>
+      <Card>
+        <ListRow title={`School: ${school ?? 'not set'}`} right={<Text style={{ color: t.accent, fontSize: 15 }}>Change</Text>} onPress={() => router.push('/choose-school')} />
+        <ListRow title={classes.length ? 'Signed in to Aeries' : 'Not signed in'} subtitle={classes.length ? `${classes.length} classes` : undefined} />
+        <ListRow title="Refresh grades now" tone="accent" onPress={() => refresh('pull')} />
+        <ListRow title="Add another account" tone="accent" onPress={() => router.push('/sign-in')} />
+        <ListRow
+          last
+          tone="bad"
+          title={confirmLogout ? 'Tap again to log out and delete grades' : 'Log out from all accounts'}
+          onPress={() => {
+            if (!confirmLogout) return setConfirmLogout(true);
+            useAttendance.getState().setRecords([]);
+            setConfirmLogout(false);
+            signOut(); // clears the saved login, saved grades and the nudge registration
+            clearWidgets();
+          }}
+        />
+      </Card>
+
+      <SectionLabel>Faster alerts (optional)</SectionLabel>
+      <Card>
+        <ToggleRow title="Use a nudge server" subtitle="Wakes the app to check grades more often. Grades never leave your phone." value={s.nudgeServer.enabled} onChange={(enabled) => s.update({ nudgeServer: { ...s.nudgeServer, enabled } })} />
+        {s.nudgeServer.enabled && (
+          <Field label="Server URL" autoCapitalize="none" keyboardType="url" value={s.nudgeServer.url ?? ''} onChangeText={(url) => s.update({ nudgeServer: { ...s.nudgeServer, url } })} placeholder="https://…" />
+        )}
+      </Card>
+
+      <SectionLabel>Demo</SectionLabel>
+      <Card>
+        <ListRow last title="Load demo data" subtitle="Made-up classes to try every screen" tone="accent" onPress={loadDemoData} />
+      </Card>
+
+      <Text style={[styles.footer, { color: t.muted }]}>
+        Open Grades {Constants.expoConfig?.version ?? ''} · free, no subscription. Your grades and password stay on this phone.
+      </Text>
+      <View style={styles.footerDots}>
+        {CLASS_COLORS.map((c) => (
+          <View key={c} style={[styles.dot, { backgroundColor: c }]} />
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  block: { paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
+  label: { fontSize: 13, fontWeight: '600' },
+  swatches: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
+  swatch: { width: 32, height: 32, borderRadius: 16 },
+  footer: { textAlign: 'center', fontSize: 12, marginHorizontal: 32, marginTop: 8 },
+  footerDots: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: 10 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+});
