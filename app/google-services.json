@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "493907529003",
+    "project_id": "open-grades",
+    "storage_bucket": "open-grades.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:493907529003:android:d9c0412ce3457d1ade096e",
+        "android_client_info": {
+          "package_name": "io.github.yipeee.opengrades"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCYGU-Nn1hrGVNDJPuKsGTZGthysYssKwY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
