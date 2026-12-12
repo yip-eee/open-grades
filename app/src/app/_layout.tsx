@@ -1,17 +1,67 @@
+import { useEffect, useState } from 'react';
+import { AppState, Pressable, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import * as LocalAuthentication from 'expo-local-authentication';
+import { useSettings } from '@/storage/settings';
+import { useTheme } from '@/theme';
+import { useAutoRefresh } from '@/sync/useAutoRefresh';
+import { PortalSession } from '@/sync/PortalSession';
 
 export default function RootLayout() {
-  // TODO: apply the theme from useSettings, gate on privacy lock, redirect to /sign-in when signed out.
+  const t = useTheme();
+  useAutoRefresh(); // load saved grades, then refresh on launch and when the app comes back
+  const header = { headerStyle: { backgroundColor: t.card }, headerTintColor: t.accent, headerTitleStyle: { color: t.text } };
   return (
     <>
-      <StatusBar style="auto" />
-      <Stack>
+      <StatusBar style={t.dark ? 'light' : 'dark'} />
+      <Stack screenOptions={{ ...header, contentStyle: { backgroundColor: t.background } }}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
-        <Stack.Screen name="class/[id]" options={{ title: 'Class' }} />
-        <Stack.Screen name="what-if/[id]" options={{ title: 'What if' }} />
+        <Stack.Screen name="class/[id]" options={{ headerShown: false, presentation: 'modal' }} />
+        <Stack.Screen name="what-if/[id]" options={{ headerShown: false, presentation: 'modal' }} />
+        <Stack.Screen name="assignment" options={{ headerShown: false, presentation: 'modal' }} />
+        <Stack.Screen name="gpa" options={{ headerShown: false }} />
+        <Stack.Screen name="gpa-scale" options={{ title: 'Grade scale' }} />
+        <Stack.Screen name="gpa-course" options={{ headerShown: false, presentation: 'modal' }} />
+        <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+        <Stack.Screen name="event-new" options={{ headerShown: false, presentation: 'modal' }} />
+        <Stack.Screen name="missing" options={{ title: 'Missing work' }} />
+        <Stack.Screen name="choose-school" options={{ title: 'Choose your school', presentation: 'modal' }} />
       </Stack>
+      <PortalSession />
+      <PrivacyLock />
     </>
+  );
+}
+
+/** Covers the app until Face ID / fingerprint succeeds, when the privacy lock is on. */
+function PrivacyLock() {
+  const t = useTheme();
+  const enabled = useSettings((s) => s.privacyLock);
+  const [unlocked, setUnlocked] = useState(false);
+
+  const unlock = async () => {
+    const r = await LocalAuthentication.authenticateAsync({ promptMessage: 'Unlock Open Grades' });
+    if (r.success) setUnlocked(true);
+  };
+
+  useEffect(() => {
+    if (!enabled) return;
+    unlock();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') setUnlocked(false);
+    });
+    return () => sub.remove();
+  }, [enabled]);
+
+  if (!enabled || unlocked) return null;
+  return (
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.background, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
+      <Text style={{ color: t.text, fontSize: 20, fontWeight: '700' }}>Open Grades is locked</Text>
+      <Pressable onPress={unlock} style={{ backgroundColor: t.accent, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 }}>
+        <Text style={{ color: t.onAccent, fontWeight: '700', fontSize: 16 }}>Unlock</Text>
+      </Pressable>
+    </View>
   );
 }

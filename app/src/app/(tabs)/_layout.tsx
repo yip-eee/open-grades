@@ -1,12 +1,30 @@
 import { Tabs } from 'expo-router';
+import { Text, type ColorValue } from 'react-native';
+import { useTheme } from '@/theme';
+import { useAttendance } from '@/features/attendance';
+
+// Simple text glyphs for tab icons, so the app needs no icon font.
+const glyph = (g: string) =>
+  function TabIcon({ color }: { color: ColorValue }) {
+    return <Text style={{ color, fontSize: 20 }}>{g}</Text>;
+  };
 
 export default function TabsLayout() {
+  const t = useTheme();
+  // Badge: absences and tardies in the last two weeks.
+  const recent = useAttendance((s) => s.records.filter((r) => r.kind !== 'excused' && Date.now() - new Date(r.date).getTime() < 14 * 86400000).length);
   return (
-    <Tabs>
-      <Tabs.Screen name="index" options={{ title: 'Grades' }} />
-      <Tabs.Screen name="schedule" options={{ title: 'Schedule' }} />
-      <Tabs.Screen name="gpa" options={{ title: 'GPA' }} />
-      <Tabs.Screen name="settings" options={{ title: 'Settings' }} />
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: t.accent,
+        tabBarInactiveTintColor: t.muted,
+        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border },
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: 'Grades', tabBarIcon: glyph('▤') }} />
+      <Tabs.Screen name="planner" options={{ title: 'Planner', tabBarIcon: glyph('◷') }} />
+      <Tabs.Screen name="attendance" options={{ title: 'Attendance', tabBarIcon: glyph('✓'), tabBarBadge: recent || undefined }} />
     </Tabs>
   );
 }

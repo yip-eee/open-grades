@@ -1,8 +1,11 @@
-// User customization. Persist with expo-sqlite/kv-store (or zustand's persist middleware).
+// User customization, saved on the phone (expo-sqlite key-value store; localStorage on web).
 import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { kv } from './kv';
+import type { CourseLevel, GpaMode } from '@/core/grades';
 
 export type ThemeMode = 'system' | 'light' | 'dark' | 'black';
-export type GradeDisplay = 'letter' | 'percent' | 'both';
+export type GradeDisplay = 'letter' | 'percent' | 'both' | 'points'; // points = 4.0-scale grade points
 
 export interface ClassPrefs {
   nickname?: string;
@@ -18,11 +21,54 @@ export interface AlertRules {
   onlyBelowPercent?: number; // alert only if the class drops below this
   minChangePercent?: number; // ignore changes smaller than this
   quietHours?: { start: string; end: string }; // "22:00" to "07:00"
+  attendance?: boolean; // alert about new absences and tardies (default on)
+}
+
+/** How one course counts on the GPA screen. 'auto' guesses from the course name. */
+export type GpaLevelChoice = CourseLevel | 'auto' | 'exclude';
+
+export interface GpaCourseOverride {
+  letter?: string; // a mock grade ("what if I got a B?")
+  credits?: number;
+  level?: GpaLevelChoice;
+}
+
+/** A course from an earlier term, typed in by the student (the portal transcript isn't parsed yet). */
+export interface PastCourse {
+  id: string;
+  name: string;
+  term: string; // "9th Grade Fall"
+  letter: string;
+  credits: number;
+  level: GpaLevelChoice;
+  gradeLevel?: number;
+}
+
+export interface GpaSettings {
+  mode: GpaMode;
+  includeCurrentTerm: boolean;
+  plusMinus: boolean; // A- = 3.7 instead of 4
+  /** Grade points per base letter. Users can edit these on the scale screen. */
+  points: Record<'A' | 'B' | 'C' | 'D' | 'F', number>;
+  defaultCredits: number;
+  courses: Record<string, GpaCourseOverride>; // by class id
+  pastCourses: PastCourse[];
+}
+
+export type Repeat = 'none' | 'daily' | 'weekdays' | 'weekly' | 'monthly';
+
+export interface PlannerEvent {
+  id: string;
+  title: string;
+  allDay: boolean;
+  start: string; // ISO date-time
+  end: string;
+  repeat: Repeat;
 }
 
 export interface Settings {
   theme: ThemeMode;
-  accent: string; // hex, or 'dynamic' for Material You on Android
+  accent: string; // hex
   gradeDisplay: GradeDisplay;
   decimals: 0 | 1 | 2;
   privacyLock: boolean; // Face ID / fingerprint to open
@@ -31,26 +77,90 @@ export interface Settings {
   classes: Record<string, ClassPrefs>;
   alerts: AlertRules;
   nudgeServer: { enabled: boolean; url?: string };
+  gpa: GpaSettings;
+  events: PlannerEvent[];
+  dayTypes: Record<string, string>; // "2026-12-14" -> bell schedule id picked with "Change"
+  firstDayOfSchool: string; // for "Day 83/180"
+  schoolDays: number;
+  seen: Record<string, number>; // class id -> percent when last opened, for the "updated" dot
+  seenAssignments: Record<string, Record<string, string>>; // class id -> assignment id -> score when last opened
 }
+
+export const defaultGpa: GpaSettings = {
+  mode: 'unweighted',
+  includeCurrentTerm: true,
+  plusMinus: false,
+  points: { A: 4, B: 3, C: 2, D: 1, F: 0 },
+  defaultCredits: 5,
+  courses: {},
+  pastCourses: [],
+};
 
 export const defaultSettings: Settings = {
   theme: 'system',
-  accent: '#3B82F6',
+  accent: '#0F766E',
   gradeDisplay: 'both',
-  decimals: 1,
+  decimals: 0,
   privacyLock: false,
   blurInWidgets: false,
   density: 'comfortable',
   classes: {},
-  alerts: { enabled: true },
+  alerts: { enabled: true, attendance: true },
   nudgeServer: { enabled: false },
+  gpa: defaultGpa,
+  events: [],
+  dayTypes: {},
+  firstDayOfSchool: '2026-08-12',
+  schoolDays: 180,
+  seen: {},
+  seenAssignments: {},
 };
 
 interface SettingsStore extends Settings {
   update(patch: Partial<Settings>): void;
+  setClassPrefs(classId: string, patch: Partial<ClassPrefs>): void;
+  setGpa(patch: Partial<GpaSettings>): void;
+  setGpaCourse(classId: string, patch: GpaCourseOverride | null): void;
+  addEvent(e: PlannerEvent): void;
+  removeEvent(id: string): void;
+  markSeen(classId: string, percent: number | undefined): void;
+  markAssignmentsSeen(classId: string, scores: Record<string, string>): void;
+  resetAppearance(): void;
+  resetAll(): void;
 }
 
-export const useSettings = create<SettingsStore>((set) => ({
-  ...defaultSettings,
-  update: (patch) => set(patch), // TODO: persist
-}));
+export const useSettings = create<SettingsStore>()(
+  persist(
+    (set) => ({
+      ...defaultSettings,
+      update: (patch) => set(patch),
+      setClassPrefs: (classId, patch) =>
+        set((s) => ({ classes: { ...s.classes, [classId]: { ...s.classes[classId], ...patch } } })),
+      setGpa: (patch) => set((s) => ({ gpa: { ...s.gpa, ...patch } })),
+      setGpaCourse: (classId, patch) =>
+        set((s) => {
+          const courses = { ...s.gpa.courses };
+          if (patch == null) delete courses[classId];
+          else courses[classId] = { ...courses[classId], ...patch };
+          return { gpa: { ...s.gpa, courses } };
+        }),
+      addEvent: (e) => set((s) => ({ events: [...s.events.filter((x) => x.id !== e.id), e] })),
+      removeEvent: (id) => set((s) => ({ events: s.events.filter((x) => x.id !== id) })),
+      markSeen: (classId, percent) =>
+        set((s) => (percent == null || s.seen[classId] === percent ? s : { seen: { ...s.seen, [classId]: percent } })),
+      markAssignmentsSeen: (classId, scores) => set((s) => ({ seenAssignments: { ...s.seenAssignments, [classId]: scores } })),
+      resetAppearance: () =>
+        set((s) => ({
+          theme: defaultSettings.theme,
+          accent: defaultSettings.accent,
+          decimals: defaultSettings.decimals,
+          gradeDisplay: defaultSettings.gradeDisplay,
+          density: defaultSettings.density,
+          // keep hidden/notify, drop colours and nicknames
+          classes: Object.fromEntries(Object.entries(s.classes).map(([id, p]) => [id, { hidden: p.hidden, notify: p.notify }])),
+        })),
+      resetAll: () => set({ ...defaultSettings }),
+    }),
+    { name: 'open-grades-settings', version: 1, storage: createJSONStorage(() => kv) },
+  ),
+);

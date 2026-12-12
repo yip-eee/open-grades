@@ -1,4 +1,4 @@
-import type { Assignment, Credentials, District, SchoolClass, ScheduleEntry, Term } from './types';
+import type { Assignment, AttendanceRecord, Credentials, District, SchoolClass, ScheduleEntry, Term } from './types';
 
 /** Thrown when the portal rejects the login. The UI should ask the user to sign in again. */
 export class LoginError extends Error {}
@@ -21,5 +21,5 @@ export interface PortalAdapter {
   getClasses(termId?: string): Promise<SchoolClass[]>;
   getAssignments(classId: string): Promise<Assignment[]>;
   getSchedule?(): Promise<ScheduleEntry[]>;
-  getAttendance?(): Promise<unknown>; // TODO: define an Attendance type
+  getAttendance?(): Promise<AttendanceRecord[]>;
 }
