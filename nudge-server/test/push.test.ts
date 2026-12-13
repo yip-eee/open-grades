@@ -103,4 +103,9 @@ test('FCM send shape and error mapping', async () => {
     assert.equal(await s.send(ANDROID_TOKEN), want, code);
     if (status === 401) assert.ok(s.tokenRejected);
   }
+  // Wrong project / URL: a 404 without UNREGISTERED is not about the device.
+  const notFound = mock(() => Response.json({ error: { status: 'NOT_FOUND' } }, { status: 404 }));
+  assert.equal(await fcmSender('typo-project', 't', { fetch: notFound.f, log: () => {} }).send(ANDROID_TOKEN), 'retry');
+  const html404 = mock(() => new Response('<html>not found</html>', { status: 404 }));
+  assert.equal(await fcmSender('open-grades', 't', { fetch: html404.f, log: () => {} }).send(ANDROID_TOKEN), 'retry');
 });

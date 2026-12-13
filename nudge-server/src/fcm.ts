@@ -80,7 +80,9 @@ export function fcmSender(projectId: string, accessToken: string, opts: FcmOptio
       let err: FcmError = {};
       try { err = (await res.json()) as FcmError; } catch { /* non-JSON */ }
       const code = err.error?.details?.find((d) => d.errorCode)?.errorCode ?? err.error?.status;
-      if (code === 'UNREGISTERED' || code === 'SENDER_ID_MISMATCH' || res.status === 404) return 'unregistered';
+      // Only FCM's own verdict on the token counts. A bare 404 (say, a mistyped project_id in the
+      // service account) must not delete every Android device in one pass.
+      if (code === 'UNREGISTERED' || code === 'SENDER_ID_MISMATCH') return 'unregistered';
       // Our payload is fixed, so INVALID_ARGUMENT means the token itself is malformed.
       if (code === 'INVALID_ARGUMENT') return 'unregistered';
       if (res.status === 401) sender.tokenRejected = true;

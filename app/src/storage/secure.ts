@@ -3,6 +3,9 @@ import * as SecureStore from 'expo-secure-store';
 import type { Credentials } from '@/core/types';
 
 const KEY = 'portal-credentials-v1';
+// Set when the portal said the saved password is wrong (or the account is locked). While it is set
+// the app never tries that password again by itself: repeated wrong passwords can lock the account.
+const REJECTED_KEY = 'portal-credentials-rejected-v1';
 
 // AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: background refresh can read it while the phone is locked,
 // and it is not copied into backups or onto a new phone.
@@ -25,6 +28,40 @@ export async function saveCredentials(credentials: Credentials, portalBaseUrl: s
   const portal = portalKey(portalBaseUrl);
   if (!portal) throw new Error('Not a portal URL');
   await SecureStore.setItemAsync(KEY, JSON.stringify({ ...credentials, portal }), OPTIONS);
+  await SecureStore.deleteItemAsync(REJECTED_KEY, OPTIONS);
+}
+
+/** Who is signed in on this phone (portal + username, lowercased), or null. No password. */
+export async function savedSignIn(): Promise<{ portal: string | null; username: string } | null> {
+  const raw = await SecureStore.getItemAsync(KEY, OPTIONS);
+  if (!raw) return null;
+  try {
+    const { portal, username } = JSON.parse(raw) as { portal?: string; username?: string };
+    return { portal: portal ?? null, username: (username ?? '').trim().toLowerCase() };
+  } catch {
+    return null;
+  }
+}
+
+/** True when `next` is a different student (or portal) than the sign-in saved now. */
+export function isDifferentSignIn(
+  saved: { portal: string | null; username: string } | null,
+  next: { portalBaseUrl: string; username: string },
+): boolean {
+  if (!saved) return false;
+  const portal = portalKey(next.portalBaseUrl);
+  if (saved.portal && portal && saved.portal !== portal) return true;
+  const user = next.username.trim().toLowerCase();
+  return !!saved.username && !!user && saved.username !== user;
+}
+
+/** Remembers that the portal turned down the saved password. Cleared by the next saveCredentials. */
+export async function markCredentialsRejected(): Promise<void> {
+  await SecureStore.setItemAsync(REJECTED_KEY, '1', OPTIONS);
+}
+
+export async function credentialsRejected(): Promise<boolean> {
+  return (await SecureStore.getItemAsync(REJECTED_KEY, OPTIONS)) === '1';
 }
 
 /**
@@ -48,4 +85,5 @@ export async function loadCredentials(portalBaseUrl?: string): Promise<Credentia
 
 export async function clearCredentials(): Promise<void> {
   await SecureStore.deleteItemAsync(KEY, OPTIONS);
+  await SecureStore.deleteItemAsync(REJECTED_KEY, OPTIONS);
 }

@@ -6,10 +6,10 @@ import { AeriesAdapter, type PortalData } from '@/core/adapters/aeries';
 import { createFetchClient, NetworkError } from '@/core/http';
 import { LoginError as PortalLoginError } from '@/core/portal';
 import type { Credentials, District } from '@/core/types';
-import { saveCredentials } from '@/storage/secure';
+import { isDifferentSignIn, saveCredentials, savedSignIn } from '@/storage/secure';
 import { nudgeServerUrl, useSettings } from '@/storage/settings';
 import { useGrades } from '@/state/grades';
-import { commit } from './refresh';
+import { clearLocalData, commit } from './refresh';
 import { useSsoSession } from './sso-session';
 
 export type LoginError = 'bad-credentials' | 'locked' | 'unsupported' | 'offline' | 'cancelled' | 'error';
@@ -61,6 +61,11 @@ export async function signInWithGoogle(district: District, username?: string): P
 export async function finishSignIn(district: District, credentials: Credentials, data: PortalData): Promise<LoginResult> {
   if (data.classes.length === 0) {
     return fail('error', "Signed in, but your school's portal didn't list any classes yet. Try again in a minute.");
+  }
+  // Another student (Settings > Add another account) or another school: start from a clean slate,
+  // so the last student's attendance history, grade trends and widgets don't mix into this one's.
+  if (isDifferentSignIn(await savedSignIn(), { portalBaseUrl: district.baseUrl, username: credentials.username })) {
+    await clearLocalData();
   }
   await saveCredentials(credentials, district.baseUrl);
   await commit(data, false);

@@ -83,6 +83,8 @@ export function PortalSession() {
           else if (msg.type === 'attendance') collector.current.addAttendance(msg.html);
           else if (msg.type === 'done') useWebSession.getState().finish(collector.current.result());
           else if (msg.type === 'login-failed') useWebSession.getState().finish(null);
+          // The class summary request itself failed: nothing more is coming, so don't sit out the timeout.
+          else if (msg.type === 'error' && msg.where === 'summary') useWebSession.getState().finish(collector.current.result());
         }}
       />
     </View>

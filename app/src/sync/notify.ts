@@ -1,23 +1,21 @@
 import * as Notifications from 'expo-notifications';
 import type { AttendanceRecord, GradeChange, SchoolClass } from '@/core/types';
+import { quietHoursEnd } from '@/core/quiet-hours';
 import { useSettings } from '@/storage/settings';
 
-function inQuietHours(q: { start: string; end: string } | undefined, now = new Date()): boolean {
-  if (!q) return false;
-  const mins = (s: string) => {
-    const [h, m] = s.split(':').map(Number);
-    return h * 60 + (m || 0);
-  };
-  const t = now.getHours() * 60 + now.getMinutes();
-  const a = mins(q.start);
-  const b = mins(q.end);
-  return a <= b ? t >= a && t < b : t >= a || t < b;
+/**
+ * Shows now, or (during quiet hours) when they end: an alert that came in at night is held until
+ * morning instead of being dropped.
+ */
+function triggerFor(q: { start: string; end: string } | undefined): Notifications.NotificationTriggerInput {
+  const end = quietHoursEnd(q);
+  return end ? { type: Notifications.SchedulableTriggerInputTypes.DATE, date: end } : null;
 }
 
 /** Shows one local notification per changed class, respecting the user's alert rules. */
 export async function notifyChanges(changes: GradeChange[], classes: SchoolClass[]): Promise<void> {
   const { alerts, classes: prefs } = useSettings.getState();
-  if (!alerts.enabled || changes.length === 0 || inQuietHours(alerts.quietHours)) return;
+  if (!alerts.enabled || changes.length === 0) return;
   const { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') return;
 
@@ -39,7 +37,7 @@ export async function notifyChanges(changes: GradeChange[], classes: SchoolClass
       : `${scores || list.length} update${(scores || list.length) > 1 ? 's' : ''}`;
     await Notifications.scheduleNotificationAsync({
       content: { title: name, body, data: { classId } },
-      trigger: null,
+      trigger: triggerFor(alerts.quietHours),
     });
   }
 }
@@ -48,7 +46,7 @@ export async function notifyChanges(changes: GradeChange[], classes: SchoolClass
 export async function notifyAttendance(records: AttendanceRecord[], classes: SchoolClass[]): Promise<void> {
   const { alerts, classes: prefs } = useSettings.getState();
   const enabled = (alerts as { attendance?: boolean }).attendance ?? true;
-  if (!alerts.enabled || !enabled || records.length === 0 || inQuietHours(alerts.quietHours)) return;
+  if (!alerts.enabled || !enabled || records.length === 0) return;
   const { status } = await Notifications.getPermissionsAsync();
   if (status !== 'granted') return;
   for (const r of records.slice(0, 5)) {
@@ -57,8 +55,8 @@ export async function notifyAttendance(records: AttendanceRecord[], classes: Sch
     const what = r.kind === 'tardy' ? 'Tardy' : 'Absent';
     const day = new Date(`${r.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     await Notifications.scheduleNotificationAsync({
+      trigger: triggerFor(alerts.quietHours),
       content: { title: `${what}: ${name}`, body: `${day}${r.code ? ` · code ${r.code}` : ''}${r.description ? ` · ${r.description}` : ''}`, data: { kind: 'attendance', date: r.date } },
-      trigger: null,
     });
   }
 }

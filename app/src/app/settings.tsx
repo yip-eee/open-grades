@@ -12,7 +12,6 @@ import { addDays, dayKey } from '@/features/planner';
 import { loadDemoData } from '@/mock/demo';
 import { useAttendance } from '@/features/attendance';
 import { refresh, signOut } from '@/sync/refresh';
-import { clearWidgets } from '@/widgets';
 import { loadDistrict } from '@/storage/district';
 import { parseDay } from '@/components/class/weeks';
 import { LAYOUTS, PALETTES, PALETTE_IDS, paletteColors, type DashboardLayout } from '@/theme/palettes';
@@ -226,8 +225,7 @@ export default function SettingsScreen() {
             if (!confirmLogout) return setConfirmLogout(true);
             useAttendance.getState().setRecords([]);
             setConfirmLogout(false);
-            signOut(); // clears the saved login, saved grades and the nudge registration
-            clearWidgets();
+            signOut(); // clears the saved login, saved grades, widgets and the nudge registration
           }}
         />
       </Card>
