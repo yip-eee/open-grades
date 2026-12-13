@@ -2,10 +2,10 @@
 import type { ThemeMode } from '@/storage/settings';
 import { contrast, inkOn } from './palettes';
 
-/** The accent mixed toward white (dark themes) or black (light) until links and buttons read on the background (4.5:1). */
+/** The accent mixed toward white (dark themes) or black (light) until link text on the background and button text on the accent both reach 4.5:1. */
 export function readableAccent(accent: string, background: string, dark: boolean): string {
   let c = accent;
-  for (let i = 0; i < 12 && contrast(c, background) < 4.5; i++) c = mix(c, dark ? '#FFFFFF' : '#000000', 0.15);
+  for (let i = 0; i < 12 && (contrast(c, background) < 4.5 || contrast(c, inkOn(c)) < 4.5); i++) c = mix(c, dark ? '#FFFFFF' : '#000000', 0.15);
   return c;
 }
 

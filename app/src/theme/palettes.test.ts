@@ -42,10 +42,11 @@ describe('theme', () => {
   it('keeps the accent readable on every background', async () => {
     const { makePalette } = await import('./tokens');
     for (const mode of ['light', 'dark', 'black'] as const) {
-      for (const accent of ['#0039A6', '#D0021B', '#475569', '#FACC15']) {
+      for (const accent of ['#0039A6', '#D0021B', '#0F766E', '#7C3AED', '#DB2777', '#EA580C', '#475569', '#FACC15']) {
         const p = makePalette(mode, accent);
         expect(contrast(p.accent, p.background)).toBeGreaterThanOrEqual(4.5);
         expect(contrast(p.bad, p.background)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(p.accent, p.onAccent)).toBeGreaterThanOrEqual(4.5);
       }
     }
   });
