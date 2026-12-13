@@ -6,7 +6,7 @@ import type { Assignment, SchoolClass } from '@/core/types';
 import { classWindow, toDayPeriods, transitions, type DayPeriod } from './schedule';
 import type { ScheduleEntry } from '@/core/types';
 
-import { PALETTES } from '@/theme/palettes';
+import { PALETTES, inkOn } from '@/theme/palettes';
 
 /** The default (Transit) class colours, used when no palette is passed. */
 export const WIDGET_CLASS_COLORS = PALETTES.transit.colors;
@@ -27,6 +27,10 @@ export interface GradeRow {
   fraction: number;
   trend: Trend;
   color: string;
+  /** Text colour on `color` (white or near-black), for the period square. */
+  ink: string;
+  /** Period number for the square ("" when the portal has none). */
+  period: string;
   missing: number;
   url: string;
 }
@@ -53,7 +57,10 @@ export interface NextClassWidgetProps {
   nextTitle: string;
   nextRoom: string;
   nextTime: string; // "10:46 AM"
-  upcoming: { id: string; title: string; room: string; time: string; color: string }[];
+  upcoming: { id: string; title: string; room: string; time: string; color: string; ink: string; period: string }[];
+  /** Colour of the current (or next) class and its text colour. */
+  color: string;
+  ink: string;
   accent: string;
   /** The accent lifted so it reads on a dark background (dark-mode widgets, Live Activity). */
   accentDark: string;
@@ -84,6 +91,8 @@ export interface RecentItem {
   percent: string; // "90%"
   date: string; // "Dec 11"
   color: string;
+  ink: string;
+  period: string;
   url: string;
 }
 
@@ -110,6 +119,9 @@ export interface CountdownProps {
   nextLabel: string; // "10:46 AM"
   dayIndex: number; // 1-based position of this class in the day
   dayTotal: number;
+  /** Class colour for the period square, and its text colour. */
+  color: string;
+  ink: string;
   accent: string;
   /** The accent lifted so it reads on a dark background (dark-mode widgets, Live Activity). */
   accentDark: string;
@@ -240,6 +252,8 @@ export function buildGrades(inputs: WidgetInputs): GradesWidgetProps {
       fraction: inputs.blur ? 0 : fraction,
       trend: inputs.blur ? 'none' : (c.trend ?? 'none'),
       color: c.color,
+      ink: inkOn(c.color),
+      period: c.period ?? '',
       missing: inputs.blur ? 0 : (c.missingCount ?? 0),
       url: `${URL_SCHEME}class/${encodeURIComponent(c.id)}`,
     };
@@ -270,15 +284,27 @@ export function buildNextClassAt(inputs: WidgetInputs, periods: DayPeriod[], at:
     upcoming: periods
       .filter((p) => p.end > at && p !== w.current)
       .slice(0, 6)
-      .map((p) => ({ id: `${p.period}-${p.start}`, title: periodTitle(p, byId), room: p.room ?? '', time: clockLabel(p.start), color: colorOf(p) })),
+      .map((p) => ({
+        id: `${p.period}-${p.start}`,
+        title: periodTitle(p, byId),
+        room: p.room ?? '',
+        time: clockLabel(p.start, false),
+        color: colorOf(p),
+        ink: inkOn(colorOf(p)),
+        period: p.period ?? '',
+      })),
+  };
+  const tint = (p: DayPeriod | undefined) => {
+    const color = p ? colorOf(p) : inputs.accent;
+    return { color, ink: inkOn(color) };
   };
   const empty = { title: '', room: '', period: '', startMs: 0, endMs: 0, timeRange: '', nextTitle: '', nextRoom: '', nextTime: '' };
 
   if (periods.length === 0) {
-    return { ...base, ...empty, state: 'none', headline: 'No classes today', url: `${URL_SCHEME}planner` };
+    return { ...base, ...empty, ...tint(undefined), state: 'none', headline: 'No classes today', url: `${URL_SCHEME}planner` };
   }
   if (w.dayOver) {
-    return { ...base, ...empty, state: 'done', headline: 'Done for today', url: `${URL_SCHEME}planner` };
+    return { ...base, ...empty, ...tint(undefined), state: 'done', headline: 'Done for today', url: `${URL_SCHEME}planner` };
   }
   const nextBits = (n: DayPeriod | undefined) =>
     n ? { nextTitle: periodTitle(n, byId), nextRoom: n.room ?? '', nextTime: clockLabel(n.start) } : { nextTitle: '', nextRoom: '', nextTime: '' };
@@ -287,6 +313,7 @@ export function buildNextClassAt(inputs: WidgetInputs, periods: DayPeriod[], at:
     const c = w.current;
     return {
       ...base,
+      ...tint(c),
       state: 'class',
       headline: 'Now',
       title: periodTitle(c, byId),
@@ -303,6 +330,7 @@ export function buildNextClassAt(inputs: WidgetInputs, periods: DayPeriod[], at:
   const after = periods.find((p) => p.start > n.start);
   return {
     ...base,
+    ...tint(n),
     state: w.passingSince != null ? 'passing' : 'before',
     headline: 'Up next',
     title: periodTitle(n, byId),
@@ -365,6 +393,8 @@ export function buildRecent(inputs: WidgetInputs, limit = 7): RecentWidgetProps 
       percent: inputs.blur ? MASK : fmtPercent(pct, 0),
       date: shortDate(when(a)),
       color: c.color,
+      ink: inkOn(c.color),
+      period: c.period ?? '',
       url: `${URL_SCHEME}class/${encodeURIComponent(a.classId)}`,
     };
   });
@@ -385,6 +415,10 @@ export function buildCountdown(inputs: WidgetInputs, at = inputs.now.getTime()):
   if (!w.current && !w.next) return null;
   const byId = new Map(orderedClasses(inputs, true).map((c) => [c.id, c] as const));
   const title = (p: DayPeriod) => periodTitle(p, byId);
+  const tint = (p: DayPeriod) => {
+    const color = (p.classId && byId.get(p.classId)?.color) || inputs.accent;
+    return { color, ink: inkOn(color) };
+  };
   if (w.current) {
     const c = w.current;
     const n = w.next;
@@ -401,6 +435,7 @@ export function buildCountdown(inputs: WidgetInputs, at = inputs.now.getTime()):
       nextLabel: n ? clockLabel(n.start) : '',
       dayIndex: periods.indexOf(c) + 1,
       dayTotal: periods.length,
+      ...tint(c),
       accent: inputs.accent,
       accentDark: legibleOnDark(inputs.accent),
     };
@@ -420,6 +455,7 @@ export function buildCountdown(inputs: WidgetInputs, at = inputs.now.getTime()):
     nextLabel: after ? clockLabel(after.start) : '',
     dayIndex: periods.indexOf(n) + 1,
     dayTotal: periods.length,
+    ...tint(n),
     accent: inputs.accent,
     accentDark: legibleOnDark(inputs.accent),
   };
