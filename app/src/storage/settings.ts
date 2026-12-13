@@ -110,7 +110,7 @@ export const defaultSettings: Settings = {
   density: 'comfortable',
   classes: {},
   alerts: { enabled: true, attendance: true },
-  nudgeServer: { enabled: false, url: DEFAULT_NUDGE_SERVER_URL },
+  nudgeServer: { enabled: true, url: DEFAULT_NUDGE_SERVER_URL }, // only the push token is sent
   gpa: defaultGpa,
   events: [],
   dayTypes: {},
@@ -166,7 +166,18 @@ export const useSettings = create<SettingsStore>()(
         })),
       resetAll: () => set({ ...defaultSettings }),
     }),
-    { name: 'open-grades-settings', version: 1, storage: createJSONStorage(() => kv) },
+    {
+      name: 'open-grades-settings',
+      version: 2,
+      storage: createJSONStorage(() => kv),
+      // v2: the nudge server became on by default (Nitish, Dec 13 2026). Turn it on once for
+      // settings saved before that; after this, the person's own choice in Settings sticks.
+      migrate: (saved, version) => {
+        const s = (saved ?? {}) as Partial<Settings>;
+        if (version < 2) s.nudgeServer = { enabled: true, url: s.nudgeServer?.url?.trim() || DEFAULT_NUDGE_SERVER_URL };
+        return s as SettingsStore;
+      },
+    },
   ),
 );
 
