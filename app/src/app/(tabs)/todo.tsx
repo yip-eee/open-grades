@@ -1,6 +1,6 @@
 // To-do: a plain checklist the student keeps on the phone. Type to add, tap the box to check off,
 // tap the item to set a due date, link a class, add notes or delete it.
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import { router } from 'expo-router';
@@ -23,8 +23,13 @@ export default function TodoScreen() {
   const groups = groupTodos(todos, today);
   const open = openCount(todos);
 
-  const add = () => {
-    if (useTodos.getState().add({ title: draft })) setDraft('');
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
+  // Return can fire before the last keystroke reaches `draft`, so the submit passes the field's own text.
+  const add = (text = draft) => {
+    if (useTodos.getState().add({ title: text })) {
+      input.current?.clear();
+      setDraft('');
+    }
   };
 
   return (
@@ -41,17 +46,18 @@ export default function TodoScreen() {
 
         <View style={[styles.addRow, { borderColor: t.text }]}>
           <TextInput
+            ref={input}
             value={draft}
             onChangeText={setDraft}
             placeholder="Add a to-do"
             placeholderTextColor={t.muted}
             returnKeyType="done"
             submitBehavior="submit"
-            onSubmitEditing={add}
+            onSubmitEditing={(e) => add(e.nativeEvent.text)}
             style={[styles.addInput, { color: t.text }]}
             accessibilityLabel="New to-do"
           />
-          <Pressable onPress={add} disabled={!draft.trim()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Add to-do">
+          <Pressable onPress={() => add()} disabled={!draft.trim()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Add to-do">
             <Text narrow style={[styles.word, { color: draft.trim() ? t.text : t.muted }]}>ADD</Text>
           </Pressable>
         </View>
