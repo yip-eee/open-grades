@@ -3,14 +3,13 @@
 // The Aeries website is never shown: src/sync/login.ts talks to the portal behind the scenes.
 // Shown when nobody is signed in, and from Settings > Add another account (with a Cancel button).
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { District } from '@/core/types';
 import { loadDistrict } from '@/storage/district';
 import { useSettings } from '@/storage/settings';
-import { useGrades } from '@/state/grades';
 import { loadDemoData } from '@/mock/demo';
 import { Button } from '@/components/ui';
 import { signInWithGoogle, signInWithPassword, type LoginResult } from '@/sync/login';
@@ -21,8 +20,6 @@ export default function ConnectScreen() {
   const insets = useSafeAreaInsets();
   const { mode } = useLocalSearchParams<{ mode?: string }>(); // 'add' when opened from Settings
   const [district, setDistrict] = useState<District | null>(null);
-  const fetchedAt = useGrades((s) => s.fetchedAt);
-  const startedAt = useRef(fetchedAt);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState<'password' | 'google' | null>(null);
@@ -36,7 +33,11 @@ export default function ConnectScreen() {
     try {
       const r = await go();
       if (!r.ok && r.error !== 'cancelled') setError(r.message ?? ERROR_TEXT[r.error]);
-      if (r.ok) setPassword('');
+      if (r.ok) {
+        // Only a sign-in started here moves on (a background refresh finishing must not).
+        setPassword('');
+        router.replace(useSettings.getState().alertsAsked ? '/' : '/setup-alerts');
+      }
     } catch {
       setError(ERROR_TEXT.error);
     } finally {
@@ -53,12 +54,6 @@ export default function ConnectScreen() {
     }, []),
   );
 
-  // Signed in (new grades arrived while this screen was open): go on to the alerts step, or home.
-  useEffect(() => {
-    if (!fetchedAt || fetchedAt === startedAt.current) return;
-    if (!useSettings.getState().alertsAsked) router.replace('/setup-alerts');
-    else router.replace('/');
-  }, [fetchedAt]);
 
   function tryDemo() {
     loadDemoData();
