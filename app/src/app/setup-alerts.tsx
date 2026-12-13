@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Notifications from 'expo-notifications';
 import { useSettings } from '@/storage/settings';
-import { Button, Card, ToggleRow } from '@/components/ui';
+import { Button, Card, ToggleRow, READABLE } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 export default function SetupAlertsScreen() {
@@ -30,7 +30,7 @@ export default function SetupAlertsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background, paddingTop: insets.top + 24 }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 24 }}>
+      <ScrollView contentContainerStyle={[READABLE, { paddingHorizontal: 20, paddingBottom: 24 }]}>
         <Text style={[styles.title, { color: t.text }]}>Want a heads-up when grades change?</Text>
         <Text style={[styles.lead, { color: t.muted }]}>
           We check your portal in the background and tell you when something new shows up. You can change this any time in

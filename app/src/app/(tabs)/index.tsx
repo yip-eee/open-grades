@@ -96,6 +96,7 @@ export default function GradesScreen() {
   const bold = layout === 'rows';
   const barColor = bold ? visible[0]?.swatch ?? t.accent : t.background;
   const barInk = bold ? visible[0]?.ink ?? '#FFFFFF' : t.text;
+  const isDemo = all.every((c) => c.id.startsWith('demo-'));
   const sel = visible.find((c) => c.id === selected);
 
   return (
@@ -126,7 +127,11 @@ export default function GradesScreen() {
       </View>
       )}
 
-      {(status === 'needs-sign-in' || status === 'signed-out' || status === 'offline' || status === 'error') && (
+      {isDemo ? (
+        !customizing && <Pressable onPress={() => router.push({ pathname: '/connect', params: { mode: 'add' } })} style={[styles.banner, { backgroundColor: t.card, borderColor: t.border }]}>
+          <Text style={{ color: t.text, fontSize: 14 }}>These are made-up demo classes. Tap to connect your school.</Text>
+        </Pressable>
+      ) : (status === 'needs-sign-in' || status === 'signed-out' || status === 'offline' || status === 'error') && (
         <Pressable
           onPress={() => (status === 'offline' || status === 'error' ? refresh('pull') : router.push('/sign-in'))}
           style={[styles.banner, { backgroundColor: t.card, borderColor: t.border }]}
@@ -256,7 +261,7 @@ function ClassItem(p: ItemProps) {
   // What the big number shows, and the smaller line under or beside it.
   const main = display === 'points' ? (gradePts == null ? '—' : gradePts.toFixed(1)) : display === 'letter' ? c.letter ?? '—' : pct;
   const second = display === 'both' || display === 'points' ? c.letter ?? '' : '';
-  const label = `${c.title}, ${pct}${c.letter ? `, ${c.letter}` : ''}${sub ? `, ${sub}` : ''}`;
+  const label = [c.title, pct, c.letter, p.updated && 'updated', sub].filter(Boolean).join(', ');
   const press = {
     onPress: p.onPress,
     onLongPress: p.onLongPress,

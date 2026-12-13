@@ -10,7 +10,7 @@ import { useSettings, type GpaLevelChoice, type PastCourse } from '@/storage/set
 import { useTheme } from '@/theme';
 import { LEVEL_LABELS } from '@/features/gpa';
 import { useDisplayClass } from '@/components/grades/colors';
-import { Button, Card, Field, ListRow, SectionLabel, SheetHeader, Stepper, TextButton } from '@/components/ui';
+import { Button, Card, Field, ListRow, SectionLabel, SheetHeader, Stepper, TextButton, READABLE } from '@/components/ui';
 
 const LEVELS: GpaLevelChoice[] = ['auto', 'regular', 'honors', 'ap', 'ib', 'exclude'];
 
@@ -51,7 +51,7 @@ export default function GpaCourseScreen() {
           right={<TextButton title={isPast ? 'Save' : 'Done'} bold onPress={isPast ? savePast : () => router.back()} />}
         />
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>
+      <ScrollView contentContainerStyle={[READABLE, { paddingBottom: insets.bottom + 24 }]}>
         {isPast && (
           <Card>
             <Field label="Course name" value={past.name} onChangeText={(name) => setPast({ ...past, name })} placeholder="e.g. Biology" />

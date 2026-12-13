@@ -7,7 +7,7 @@ import { useTheme } from '@/theme';
 import { useAttendance, type AttendanceKind } from '@/features/attendance';
 import { dayKey, sameDay } from '@/features/planner';
 import { parseDay } from '@/components/class/weeks';
-import { Card, ListRow } from '@/components/ui';
+import { Card, ListRow, READABLE } from '@/components/ui';
 import { loadSnapshot } from '@/storage/db';
 import { useGrades } from '@/state/grades';
 import type { AttendanceTotals } from '@/core/types';
@@ -47,6 +47,7 @@ export default function AttendanceScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
       <View style={[styles.cal, { backgroundColor: t.card, paddingTop: insets.top + 8, borderColor: t.border }]}>
+        <View style={READABLE}>
         <View style={styles.head}>
           <Text style={[styles.title, { color: t.text }]}>{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</Text>
           <View style={{ flexDirection: 'row', gap: 22 }}>
@@ -86,8 +87,9 @@ export default function AttendanceScreen() {
             </View>
           ))}
         </View>
+        </View>
       </View>
-      <ScrollView contentContainerStyle={{ paddingVertical: 16 }}>
+      <ScrollView contentContainerStyle={[READABLE, { paddingVertical: 16 }]}>
         {totals && (
           <Card style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 12 }}>
             {[

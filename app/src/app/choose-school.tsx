@@ -15,7 +15,7 @@ import {
 import type { District } from '@/core/types';
 import { loadDistrict, saveDistrict } from '@/storage/district';
 import { signOut } from '@/sync/refresh';
-import { Button, Card, ListRow, SectionLabel } from '@/components/ui';
+import { Button, Card, ListRow, SectionLabel, READABLE } from '@/components/ui';
 import { useTheme } from '@/theme';
 
 export default function ChooseSchoolScreen() {
@@ -96,7 +96,7 @@ export default function ChooseSchoolScreen() {
         data={results}
         keyExtractor={(e) => e.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: 48 }}
+        contentContainerStyle={[READABLE, { paddingBottom: 48 }]}
         ListHeaderComponent={
           query.trim() && results.length === 0 ? (
             <Text style={[styles.help, { color: t.muted, marginHorizontal: 20 }]}>No districts match "{query.trim()}".</Text>

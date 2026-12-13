@@ -6,7 +6,7 @@ import { useTheme } from '@/theme';
 import { mailto, teacherEmail, useMissing } from '@/features/changes';
 import { useDisplayClasses } from '@/components/grades/colors';
 import { parseDay } from '@/components/class/weeks';
-import { Card, Empty, ListRow } from '@/components/ui';
+import { Card, Empty, ListRow, READABLE } from '@/components/ui';
 
 export default function MissingScreen() {
   const t = useTheme();
@@ -15,7 +15,7 @@ export default function MissingScreen() {
   const byClass = classes.map((c) => ({ c, items: missing.filter((a) => a.classId === c.id) })).filter((g) => g.items.length);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.background }} contentContainerStyle={{ paddingVertical: 16 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.background }} contentContainerStyle={[READABLE, { paddingVertical: 16 }]}>
       {byClass.length === 0 && <Empty title="Nothing missing" text="Nice. Missing assignments from every class show up here." />}
       {byClass.map(({ c, items }) => (
         <View key={c.id}>

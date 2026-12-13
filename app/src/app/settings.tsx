@@ -16,7 +16,7 @@ import { clearWidgets } from '@/widgets';
 import { loadDistrict } from '@/storage/district';
 import { parseDay } from '@/components/class/weeks';
 import { LAYOUTS, PALETTES, PALETTE_IDS, paletteColors, type DashboardLayout } from '@/theme/palettes';
-import { Card, Field, ListRow, Segmented, SectionLabel, Stepper, ToggleRow } from '@/components/ui';
+import { Card, Field, ListRow, Segmented, SectionLabel, Stepper, ToggleRow, READABLE } from '@/components/ui';
 
 const ACCENTS = ['#0039A6', '#D0021B', '#0F766E', '#7C3AED', '#DB2777', '#EA580C', '#475569'];
 
@@ -34,6 +34,12 @@ export default function SettingsScreen() {
   const s = useSettings();
   const classes = useGrades((x) => x.classes);
   const [confirmLogout, setConfirmLogout] = useState(false);
+  // The "tap again" warning goes away on its own, so a stray tap later can't delete everything.
+  useEffect(() => {
+    if (!confirmLogout) return;
+    const id = setTimeout(() => setConfirmLogout(false), 4000);
+    return () => clearTimeout(id);
+  }, [confirmLogout]);
   const [school, setSchool] = useState<string | null>(null);
   // Re-read when grades change, which happens after picking a school and signing in.
   const fetchedAt = useGrades((x) => x.fetchedAt);
@@ -49,7 +55,7 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: t.background }} contentContainerStyle={{ paddingVertical: 16, paddingBottom: 48 }}>
+    <ScrollView style={{ flex: 1, backgroundColor: t.background }} contentContainerStyle={[READABLE, { paddingVertical: 16, paddingBottom: 48 }]}>
       <SectionLabel>Appearance</SectionLabel>
       <Card>
         <ListRow title="Customize class colours, names and order" subtitle="Tip: long-press a class to edit it" chevron onPress={customize} tone="accent" />

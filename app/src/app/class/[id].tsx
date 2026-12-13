@@ -11,7 +11,7 @@ import { useGrades } from '@/state/grades';
 import { MOCK_PREFIX, useWhatIf } from '@/state/whatif';
 import { useSettings } from '@/storage/settings';
 import { formatPercent, useDisplayClass } from '@/components/grades/colors';
-import { Segmented } from '@/components/ui';
+import { Segmented, READABLE } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { ClassInkContext, type ClassInk } from '@/components/class/ink';
 import { AssignmentRow } from '@/components/class/AssignmentRow';
@@ -180,7 +180,7 @@ export default function ClassScreen() {
       </View>
 
       <ClassInkContext.Provider value={ink}>
-      <ScrollView style={[styles.body, { backgroundColor: t.background }]} contentContainerStyle={{ paddingBottom: insets.bottom + (calc ? 90 : 24) }}>
+      <ScrollView style={[styles.body, { backgroundColor: t.background }]} contentContainerStyle={[READABLE, { paddingBottom: insets.bottom + (calc ? 90 : 24) }]}>
         {calc && view !== 'chart' && (
           <Pressable style={[styles.addMock, body.line]} onPress={() => router.push({ pathname: '/what-if/[id]', params: { id } })}>
             <Text style={[styles.addMockText, { color: t.accent }]}>Add mock assignment…</Text>
