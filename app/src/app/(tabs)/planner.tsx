@@ -238,7 +238,7 @@ function Upcoming({ today }: { today: Date }) {
                   onPress={() => router.push({ pathname: '/class/[id]', params: { id: a.classId } })}
                   style={[styles.upRow, i < g.items.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }]}
                 >
-                  <View style={[styles.bar, { backgroundColor: c?.color ?? t.accent }]} />
+                  <View style={[styles.bar, { backgroundColor: c?.swatch ?? t.accent }]} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>{a.name}</Text>
                     <Text style={{ color: t.muted, fontSize: 13 }}>{c?.title ?? ''}</Text>

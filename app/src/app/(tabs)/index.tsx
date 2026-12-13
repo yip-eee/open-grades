@@ -1,5 +1,6 @@
-// Grades dashboard: one full-width row per class in its colour, GPA pill on top.
+// Grades dashboard. Four layouts (Settings > Appearance): bold full-width rows, cards, a compact list, or tiles.
 // "Customize appearance" (from Settings) turns on an edit panel for colours, names and decimals.
+// Long-press any class to edit its nickname and colour.
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
@@ -8,7 +9,8 @@ import { coursesFromClasses, gpa, gradePoints } from '@/core/grades';
 import { useGrades } from '@/state/grades';
 import { useUi } from '@/state/ui';
 import { useSettings } from '@/storage/settings';
-import { useTheme } from '@/theme';
+import { useTheme, type Palette } from '@/theme';
+import { gradeColor, type DashboardLayout } from '@/theme/palettes';
 import { SWATCHES, formatPercent, useDisplayClasses, type DisplayClass } from '@/components/grades/colors';
 import { Button, Segmented, Stepper } from '@/components/ui';
 import { loadDemoData } from '@/mock/demo';
@@ -30,6 +32,8 @@ export default function GradesScreen() {
   const { customizing, setCustomizing, termId, setTermId } = useUi();
   const decimals = useSettings((s) => s.decimals);
   const display = useSettings((s) => s.gradeDisplay);
+  const layout = useSettings((s) => s.layout);
+  const byGrade = useSettings((s) => s.gradeColors);
   const seen = useSettings((s) => s.seen);
   const gpaSettings = useSettings((s) => s.gpa);
   const fetchedAt = useGrades((s) => s.fetchedAt);
@@ -75,20 +79,23 @@ export default function GradesScreen() {
     );
   }
 
-  const barColor = visible[0]?.color ?? t.accent;
+  // Bold rows keep the coloured bar; the other layouts use a plain header.
+  const bold = layout === 'rows';
+  const barColor = bold ? visible[0]?.swatch ?? t.accent : t.background;
+  const barInk = bold ? visible[0]?.ink ?? '#FFFFFF' : t.text;
   const sel = visible.find((c) => c.id === selected);
 
   return (
     <View style={[styles.screen, { backgroundColor: t.background }]}>
       <View style={[styles.topBar, { paddingTop: insets.top + 8, backgroundColor: barColor }]}>
         <Pressable onPress={() => router.push('/settings')} hitSlop={12} accessibilityLabel="Settings">
-          <Text style={styles.icon}>⚙︎</Text>
+          <Text style={[styles.icon, { color: barInk }]}>⚙︎</Text>
         </Pressable>
-        <Pressable style={styles.gpaPill} onPress={() => router.push('/gpa')}>
-          <Text style={styles.gpaText}>Term GPA: {termGpa == null ? '—' : termGpa.toFixed(2)}  ›</Text>
+        <Pressable style={[styles.gpaPill, { borderColor: bold ? barInk : t.accent }]} onPress={() => router.push('/gpa')} accessibilityRole="button">
+          <Text style={[styles.gpaText, { color: bold ? barInk : t.text }]}>Term GPA: {termGpa == null ? '—' : termGpa.toFixed(2)}  ›</Text>
         </Pressable>
         <Pressable onPress={() => refresh('pull')} hitSlop={12} accessibilityLabel="Refresh grades">
-          <Text style={styles.icon}>{status === 'syncing' ? '…' : '↻'}</Text>
+          <Text style={[styles.icon, { color: barInk }]}>{status === 'syncing' ? '…' : '↻'}</Text>
         </Pressable>
       </View>
 
@@ -134,22 +141,31 @@ export default function GradesScreen() {
         contentContainerStyle={{ flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={status === 'syncing'} onRefresh={() => void refresh('pull')} />}
       >
-        {visible.map((c) => (
-          <ClassRow
-            key={c.id}
-            c={c}
-            decimals={decimals}
-            display={display}
-            updated={(c.percent != null && seen[c.id] != null && seen[c.id] !== c.percent) || (newCounts[c.id] ?? 0) > 0}
-            newCount={newCounts[c.id] ?? 0}
-            gradePts={gradePoints(c.letter, scale)}
-            dimmed={customizing && !!selected && selected !== c.id}
-            onPress={() => {
-              if (customizing) setSelected(c.id === selected ? null : c.id);
-              else router.push({ pathname: '/class/[id]', params: { id: c.id } });
-            }}
-          />
-        ))}
+        <View style={layoutStyles[layout].list}>
+          <View style={layout === 'compact' ? [styles.compactBox, { backgroundColor: t.card }] : layoutStyles[layout].inner}>
+            {visible.map((c, i) => (
+              <ClassItem
+                key={c.id}
+                c={c}
+                t={t}
+                layout={layout}
+                last={i === visible.length - 1}
+                decimals={decimals}
+                display={display}
+                byGrade={byGrade}
+                updated={(c.percent != null && seen[c.id] != null && seen[c.id] !== c.percent) || (newCounts[c.id] ?? 0) > 0}
+                newCount={newCounts[c.id] ?? 0}
+                gradePts={gradePoints(c.letter, scale)}
+                dimmed={customizing && !!selected && selected !== c.id}
+                onPress={() => {
+                  if (customizing) setSelected(c.id === selected ? null : c.id);
+                  else router.push({ pathname: '/class/[id]', params: { id: c.id } });
+                }}
+                onLongPress={() => router.push({ pathname: '/class-style', params: { id: c.id } })}
+              />
+            ))}
+          </View>
+        </View>
       </ScrollView>
 
       {customizing && (
@@ -159,51 +175,125 @@ export default function GradesScreen() {
   );
 }
 
-function ClassRow({
-  c,
-  decimals,
-  display,
-  updated,
-  newCount,
-  gradePts,
-  dimmed,
-  onPress,
-}: {
+interface ItemProps {
   c: DisplayClass;
+  t: Palette;
+  layout: DashboardLayout;
+  last: boolean;
   decimals: number;
   display: string;
+  byGrade: boolean;
   updated: boolean;
   newCount: number;
   gradePts: number | null;
   dimmed: boolean;
   onPress(): void;
-}) {
-  const arrow = c.trend === 'up' ? '▲' : c.trend === 'down' ? '▼' : '';
+  onLongPress(): void;
+}
+
+/** One class on the dashboard, drawn for the picked layout. */
+function ClassItem(p: ItemProps) {
+  const { c, t, layout, decimals, display, gradePts } = p;
+  const arrow = c.trend === 'up' ? '▲ ' : c.trend === 'down' ? '▼ ' : '';
+  const pct = formatPercent(c.percent, decimals);
+  const missing = c.missingCount ?? 0;
+  const sub = [p.newCount > 0 && `${p.newCount} new`, missing > 0 && `${missing} missing`, c.prefs.hidden && 'Hidden'].filter(Boolean).join(' · ');
+  // What the big number shows, and the smaller line under or beside it.
+  const main = display === 'points' ? (gradePts == null ? '—' : gradePts.toFixed(1)) : display === 'letter' ? c.letter ?? '—' : pct;
+  const second = display === 'both' || display === 'points' ? c.letter ?? '' : '';
+  const label = `${c.title}, ${pct}${c.letter ? `, ${c.letter}` : ''}${sub ? `, ${sub}` : ''}`;
+  const press = {
+    onPress: p.onPress,
+    onLongPress: p.onLongPress,
+    delayLongPress: 350,
+    accessibilityRole: 'button' as const,
+    accessibilityLabel: label,
+    accessibilityHint: 'Long press to change its name or colour',
+  };
+  const fade = (pressed: boolean) => ({ opacity: p.dimmed ? 0.45 : pressed ? 0.85 : 1 });
+  const letterTint = p.byGrade ? gradeColor(c.letter, t.dark) : undefined;
+
+  if (layout === 'cards') {
+    const fraction = c.percent == null ? 0 : Math.max(0, Math.min(1, c.percent / 100));
+    return (
+      <Pressable {...press} style={({ pressed }) => [styles.card, { backgroundColor: t.card }, fade(pressed)]}>
+        <View style={styles.cardTop}>
+          <View style={[styles.chip, { backgroundColor: c.swatch }]}>
+            <Text style={[styles.chipText, { color: c.ink }]}>{c.title.trim().charAt(0).toUpperCase()}</Text>
+          </View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {p.updated && <View style={[styles.dot, { backgroundColor: t.accent }]} />}
+              <Text style={[styles.cardName, { color: t.text }]} numberOfLines={1}>{c.title}</Text>
+            </View>
+            {!!(sub || arrow) && <Text style={[styles.cardSub, { color: missing > 0 ? t.bad : t.muted }]} numberOfLines={1}>{sub || (c.trend === 'up' ? 'Trending up' : 'Trending down')}</Text>}
+          </View>
+          <Text style={[styles.cardPct, { color: t.text }]}>{main}</Text>
+          {!!second && (
+            <View style={[styles.badge, { backgroundColor: t.elevated }]}>
+              <Text style={[styles.badgeText, { color: letterTint ?? t.text }]}>{second}</Text>
+            </View>
+          )}
+        </View>
+        <View style={[styles.track, { backgroundColor: t.elevated }]}>
+          <View style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: c.swatch }]} />
+        </View>
+      </Pressable>
+    );
+  }
+
+  if (layout === 'compact') {
+    return (
+      <Pressable {...press} style={({ pressed }) => [styles.compact, !p.last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }, fade(pressed)]}>
+        <Text style={[styles.period, { color: t.muted }]}>{c.period ?? ''}</Text>
+        <View style={[styles.compactDot, { backgroundColor: c.swatch }]} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[styles.compactName, { color: t.text }]} numberOfLines={1}>{c.title}</Text>
+          {!!sub && <Text style={[styles.cardSub, { color: missing > 0 ? t.bad : t.muted }]} numberOfLines={1}>{sub}</Text>}
+        </View>
+        {p.updated && <View style={[styles.dot, { backgroundColor: t.accent }]} />}
+        <Text style={[styles.compactPct, { color: t.text }]}>{arrow ? <Text style={styles.arrow}>{arrow}</Text> : null}{main}</Text>
+        {!!second && <Text style={[styles.compactLetter, { color: letterTint ?? t.text }]}>{second}</Text>}
+      </Pressable>
+    );
+  }
+
+  if (layout === 'tiles') {
+    return (
+      <Pressable {...press} style={({ pressed }) => [styles.tile, { backgroundColor: c.swatch }, fade(pressed)]}>
+        <View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            {p.updated && <View style={[styles.dot, { backgroundColor: c.ink }]} />}
+            <Text style={[styles.tileName, { color: c.ink }]} numberOfLines={2}>{c.title}</Text>
+          </View>
+          {!!sub && <Text style={[styles.sub, { color: c.ink }]} numberOfLines={1}>{sub}</Text>}
+        </View>
+        <View style={styles.tileBottom}>
+          <Text style={[styles.tilePct, { color: c.ink }]} numberOfLines={1} adjustsFontSizeToFit>{main}</Text>
+          {!!second && <Text style={[styles.tileLetter, { color: c.ink }]}>{second}</Text>}
+        </View>
+      </Pressable>
+    );
+  }
+
+  // Bold rows
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, { backgroundColor: c.color, opacity: dimmed ? 0.45 : pressed ? 0.85 : 1 }]}>
+    <Pressable {...press} style={({ pressed }) => [styles.row, { backgroundColor: c.swatch }, fade(pressed)]}>
       <View style={{ flex: 1, marginRight: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {updated && <View style={styles.dot} />}
-          <Text style={styles.name} numberOfLines={1}>
+          {p.updated && <View style={[styles.dot, { backgroundColor: c.ink }]} />}
+          <Text style={[styles.name, { color: c.ink }]} numberOfLines={1}>
             {c.title.toUpperCase()}
           </Text>
         </View>
-        {(newCount > 0 || (c.missingCount ?? 0) > 0) && (
-          <Text style={styles.sub}>
-            {[newCount > 0 && `${newCount} new`, (c.missingCount ?? 0) > 0 && `${c.missingCount} missing`].filter(Boolean).join(' · ')}
-          </Text>
-        )}
-        {c.prefs.hidden && <Text style={styles.sub}>Hidden</Text>}
+        {!!sub && <Text style={[styles.sub, { color: c.ink }]}>{sub}</Text>}
       </View>
       <View style={styles.grade}>
-        {display === 'points' && <Text style={styles.percent}>{gradePts == null ? '—' : gradePts.toFixed(1)}</Text>}
-        {(display === 'both' || display === 'percent') && (
-          <Text style={styles.percent}>
-            {arrow ? <Text style={styles.arrow}>{arrow} </Text> : null}
-            {formatPercent(c.percent, decimals)}
-          </Text>
-        )}
-        {display !== 'percent' && <Text style={display === 'points' ? styles.sub : styles.letter}>{c.letter ?? ''}</Text>}
+        <Text style={[styles.percent, { color: c.ink }]}>
+          {arrow && display !== 'letter' ? <Text style={styles.arrow}>{arrow}</Text> : null}
+          {main}
+        </Text>
+        {!!second && <Text style={[display === 'points' ? styles.sub : styles.letter, { color: c.ink }]}>{second}</Text>}
       </View>
     </Pressable>
   );
@@ -255,15 +345,20 @@ function CustomizePanel({ tab, setTab, selected, classes, onDone }: { tab: Tab; 
         </View>
       ) : tab === 'colors' ? (
         <View style={styles.swatches}>
-          {SWATCHES.map((hex) => (
+          {SWATCHES.slice(0, 13).map((hex) => (
             <Pressable
               key={hex}
+              accessibilityLabel={`Colour ${hex}`}
+              accessibilityState={{ selected: selected.swatch === hex }}
               onPress={() => setClassPrefs(selected.id, { color: hex })}
-              style={[styles.swatch, { backgroundColor: hex }, selected.color === hex && { borderColor: t.text, borderWidth: 3 }]}
+              style={[styles.swatch, { backgroundColor: hex }, selected.swatch === hex && { borderColor: t.text, borderWidth: 3 }]}
             />
           ))}
           <Pressable onPress={() => setClassPrefs(selected.id, { color: undefined })} style={[styles.swatch, styles.swatchReset, { borderColor: t.border }]}>
             <Text style={{ color: t.muted, fontSize: 11 }}>Auto</Text>
+          </Pressable>
+          <Pressable onPress={() => router.push({ pathname: '/class-style', params: { id: selected.id } })} style={[styles.swatch, styles.swatchReset, { borderColor: t.border }]}>
+            <Text style={{ color: t.accent, fontSize: 11, fontWeight: '700' }}>More</Text>
           </Pressable>
         </View>
       ) : tab === 'names' ? (
@@ -292,17 +387,40 @@ function CustomizePanel({ tab, setTab, selected, classes, onDone }: { tab: Tab; 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
-  icon: { color: 'white', fontSize: 22, width: 28, textAlign: 'center' },
-  gpaPill: { borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)', borderRadius: 18, paddingHorizontal: 14, paddingVertical: 5 },
-  gpaText: { color: 'white', fontWeight: '600', fontSize: 15 },
+  icon: { fontSize: 22, width: 28, textAlign: 'center' },
+  gpaPill: { borderWidth: 1.5, borderRadius: 18, paddingHorizontal: 14, paddingVertical: 5 },
+  gpaText: { fontWeight: '600', fontSize: 15 },
   row: { minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14 },
-  name: { flexShrink: 1, color: 'white', fontSize: 17, fontWeight: '800' },
-  sub: { color: 'rgba(255,255,255,0.85)', fontSize: 12, marginTop: 2 },
-  dot: { width: 9, height: 9, borderRadius: 5, backgroundColor: 'white' },
+  name: { flexShrink: 1, fontSize: 17, fontWeight: '800' },
+  sub: { fontSize: 12, marginTop: 2, opacity: 0.88 },
+  dot: { width: 9, height: 9, borderRadius: 5 },
   grade: { alignItems: 'flex-end' },
-  percent: { color: 'white', fontSize: 17, fontWeight: '700' },
+  percent: { fontSize: 17, fontWeight: '700' },
   arrow: { fontSize: 11 },
-  letter: { color: 'white', fontSize: 17, fontWeight: '800' },
+  letter: { fontSize: 17, fontWeight: '800' },
+  card: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  chip: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  chipText: { fontSize: 15, fontWeight: '800' },
+  cardName: { flexShrink: 1, fontSize: 16, fontWeight: '700' },
+  cardSub: { fontSize: 12, marginTop: 1 },
+  cardPct: { fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  badge: { minWidth: 30, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 3, alignItems: 'center' },
+  badgeText: { fontSize: 14, fontWeight: '800' },
+  track: { height: 6, borderRadius: 3, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3 },
+  compactBox: { borderRadius: 14, overflow: 'hidden' },
+  compact: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, paddingVertical: 8 },
+  period: { width: 18, fontSize: 12, textAlign: 'right' },
+  compactDot: { width: 10, height: 10, borderRadius: 5 },
+  compactName: { fontSize: 15, fontWeight: '600' },
+  compactPct: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  compactLetter: { minWidth: 26, textAlign: 'right', fontSize: 15, fontWeight: '800' },
+  tile: { flexBasis: '47%', flexGrow: 1, minHeight: 140, borderRadius: 22, padding: 16, justifyContent: 'space-between' },
+  tileName: { flexShrink: 1, fontSize: 16, fontWeight: '800' },
+  tileBottom: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
+  tilePct: { flexShrink: 1, fontSize: 32, fontWeight: '800', letterSpacing: -1 },
+  tileLetter: { fontSize: 20, fontWeight: '800' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
   emptyTitle: { fontSize: 22, fontWeight: '700' },
   emptyText: { fontSize: 15, textAlign: 'center' },
@@ -318,3 +436,10 @@ const styles = StyleSheet.create({
   banner: { padding: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
 });
+
+const layoutStyles: Record<DashboardLayout, { list: object; inner: object }> = {
+  rows: { list: {}, inner: {} },
+  cards: { list: { padding: 12 }, inner: { gap: 10 } },
+  compact: { list: { padding: 12 }, inner: {} },
+  tiles: { list: { padding: 12 }, inner: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 } },
+};

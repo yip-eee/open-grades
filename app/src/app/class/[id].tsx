@@ -110,6 +110,7 @@ export default function ClassScreen() {
     <View style={[styles.screen, { backgroundColor: cls.color }]}>
       <View style={{ paddingTop: insets.top + 6 }}>
         <View style={styles.topRow}>
+          <View style={styles.topSide}>
           {calc ? (
             <Pressable hitSlop={10} onPress={() => { setCalc(false); setSelected(null); }}>
               <Text style={styles.topText}>Done</Text>
@@ -119,16 +120,22 @@ export default function ClassScreen() {
               <Text style={styles.topIcon}>±</Text>
             </Pressable>
           )}
+          </View>
           <Pressable hitSlop={14} onPress={() => router.back()} accessibilityLabel="Close">
             <Text style={styles.close}>⌄</Text>
           </Pressable>
-          <Pressable
-            hitSlop={10}
-            accessibilityLabel="Email teacher"
-            onPress={() => Linking.openURL(mailto(teacherEmail(cls), cls.name, cls.teacher ? `Hi ${cls.teacher},\n\n` : ''))}
-          >
-            <Text style={styles.topIcon}>✉︎</Text>
-          </Pressable>
+          <View style={[styles.topSide, { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }]}>
+            <Pressable hitSlop={10} accessibilityLabel="Edit name and colour" onPress={() => router.push({ pathname: '/class-style', params: { id } })}>
+              <Text style={[styles.topIcon, { fontSize: 20, textAlign: 'center' }]}>✎</Text>
+            </Pressable>
+            <Pressable
+              hitSlop={10}
+              accessibilityLabel="Email teacher"
+              onPress={() => Linking.openURL(mailto(teacherEmail(cls), cls.name, cls.teacher ? `Hi ${cls.teacher},\n\n` : ''))}
+            >
+              <Text style={[styles.topIcon, { textAlign: 'right' }]}>✉︎</Text>
+            </Pressable>
+          </View>
         </View>
 
         <View style={styles.titleRow}>
@@ -247,6 +254,7 @@ export default function ClassScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, height: 36 },
+  topSide: { width: 88 },
   topIcon: { color: '#FFFFFF', fontSize: 24, fontWeight: '700', width: 44 },
   topText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600', width: 44 },
   close: { color: '#FFFFFF', fontSize: 30, lineHeight: 30, marginTop: -10 },

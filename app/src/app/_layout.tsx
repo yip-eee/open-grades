@@ -20,6 +20,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="class/[id]" options={{ headerShown: false, presentation: 'modal' }} />
+        <Stack.Screen name="class-style" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="what-if/[id]" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="assignment" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="gpa" options={{ headerShown: false }} />

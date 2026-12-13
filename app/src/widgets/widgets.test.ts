@@ -203,4 +203,14 @@ describe('class countdown', () => {
     expect(d.segments.map((s) => s.title)).toEqual(['AP-Calculus BC', 'Español', 'Chemistry H']);
     expect(d.segments[1].color).toBe('#123456');
   });
+
+  it('keeps the nickname and colour of a class hidden from the dashboard', () => {
+    const d = buildCountdownDay(inputs({ prefs: { span: { nickname: 'Español', color: '#123456', hidden: true } } }));
+    expect(d.segments[1]).toMatchObject({ title: 'Español', color: '#123456' });
+  });
+
+  it('uses the picked palette for classes without their own colour', () => {
+    const d = buildCountdownDay(inputs({ palette: ['#111111', '#222222', '#333333'] }));
+    expect(d.segments.map((s) => s.color)).toEqual(['#111111', '#123456', '#333333']);
+  });
 });
