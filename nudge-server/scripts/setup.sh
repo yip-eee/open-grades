@@ -10,14 +10,23 @@ w() { npx --no-install wrangler "$@"; }
 [ -d node_modules/wrangler ] || npm install --no-audit --no-fund
 
 echo "1/5 Cloudflare login"
-w whoami >/dev/null 2>&1 || w login
+if ! w whoami 2>&1 | grep -q "You are logged in"; then
+  w login
+fi
+w whoami 2>&1 | grep -q "You are logged in" || { echo "Not logged in to Cloudflare. Run: npx wrangler login"; exit 1; }
 
 echo "2/5 Database"
-id=$(w d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const db=JSON.parse(s).find(d=>d.name===process.argv[1]);process.stdout.write(db?db.uuid:"")})' "$DB")
+find_db() {
+  local out
+  out=$(w d1 list --json) || { echo "Couldn't list D1 databases (see the error above)." >&2; exit 1; }
+  printf '%s' "$out" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const db=JSON.parse(s).find(d=>d.name===process.argv[1]);process.stdout.write(db?db.uuid:"")})' "$DB"
+}
+id=$(find_db)
 if [ -z "$id" ]; then
   w d1 create "$DB" >/dev/null
-  id=$(w d1 list --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{process.stdout.write(JSON.parse(s).find(d=>d.name===process.argv[1]).uuid)})' "$DB")
+  id=$(find_db)
 fi
+[ -n "$id" ] || { echo "Couldn't find the $DB database after creating it."; exit 1; }
 sed -i.bak -E "s/^database_id = \".*\"/database_id = \"$id\"/" wrangler.toml && rm -f wrangler.toml.bak
 echo "   database_id = $id"
 
