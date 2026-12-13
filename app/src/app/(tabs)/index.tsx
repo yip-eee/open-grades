@@ -2,7 +2,7 @@
 // "Customize appearance" (from Settings) turns on an edit panel for colours, names and decimals.
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { coursesFromClasses, gpa, gradePoints } from '@/core/grades';
 import { useGrades } from '@/state/grades';
@@ -26,6 +26,7 @@ export default function GradesScreen() {
   const termIds = [...new Set(terms)];
   const termNames = useGrades((s) => s.terms);
   const status = useGrades((s) => s.status);
+  const hydrated = useGrades((s) => s.hydrated);
   const { customizing, setCustomizing, termId, setTermId } = useUi();
   const decimals = useSettings((s) => s.decimals);
   const display = useSettings((s) => s.gradeDisplay);
@@ -58,6 +59,8 @@ export default function GradesScreen() {
     for (const c of all) if (s[c.id] == null) markSeen(c.id, c.percent);
   }, [all]);
 
+  // Nobody signed in and nothing saved: start the setup flow (pick school, sign in).
+  if (all.length === 0 && hydrated && status !== 'syncing') return <Redirect href="/connect" />;
   if (all.length === 0) {
     return (
       <View style={[styles.empty, { paddingTop: insets.top, backgroundColor: t.background }]}>
