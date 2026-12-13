@@ -1,40 +1,88 @@
-import type { Sender, SendResult } from './apns.ts';
-import type { DeviceStore, Platform } from './store.ts';
+// One cron pass: nudge the devices that are due, then record the results in one D1 batch.
+// Free-plan budget: 50 subrequests (fetches + D1 queries) per run, 6 connections at once.
+import { apnsSender, makeApnsJwt, type ApnsConfig, type SendResult, type Sender } from './apns.ts';
+import { settings, type Env } from './env.ts';
+import { fcmSender, fetchFcmAccessToken, parseServiceAccount } from './fcm.ts';
+import { Store, type Device, type Outcome, type Platform } from './store.ts';
 
-export interface SchedulerOptions {
-  intervalMinutes: number;
-  staleDays: number;
-  batchSize?: number;
-  concurrency?: number;
-  now?: () => number;
+const MIN = 60_000;
+/** Pushes per run. 40 + up to 6 D1 queries + 1 OAuth fetch stays under the 50-subrequest limit. */
+export const BATCH = 40;
+const CONCURRENCY = 6;
+const APNS_JWT_TTL = 50 * MIN; // Apple: reuse 20-60 minutes
+
+export interface RunStats { ok: number; unregistered: number; retry: number; skipped: number; pruned: number }
+
+export interface RunDeps {
+  now?: number;
+  fetch?: typeof fetch;
   random?: () => number;
   log?: (msg: string) => void;
 }
 
-export type Senders = Partial<Record<Platform, Sender>>;
+function apnsConfig(env: Env): ApnsConfig | null {
+  if (!env.APNS_KEY || !env.APNS_KEY_ID || !env.APNS_TEAM_ID || !env.APNS_BUNDLE_ID) return null;
+  return {
+    keyId: env.APNS_KEY_ID.trim(),
+    teamId: env.APNS_TEAM_ID.trim(),
+    privateKeyPem: env.APNS_KEY,
+    bundleId: env.APNS_BUNDLE_ID.trim(),
+    production: env.APNS_PRODUCTION === 'true',
+  };
+}
 
-const MIN = 60_000;
-
-export interface RunStats { ok: number; unregistered: number; retry: number; skipped: number; pruned: number }
-
-/** One pass: prune stale devices, then nudge everything that's due (up to batchSize). */
-export async function runOnce(store: DeviceStore, senders: Senders, opts: SchedulerOptions): Promise<RunStats> {
-  const now = (opts.now ?? Date.now)();
-  const random = opts.random ?? Math.random;
-  const interval = opts.intervalMinutes * MIN;
+export async function runOnce(env: Env, deps: RunDeps = {}): Promise<RunStats> {
+  const now = deps.now ?? Date.now();
+  const random = deps.random ?? Math.random;
+  const log = deps.log ?? ((m: string) => console.log(m));
+  const s = settings(env);
+  const interval = s.intervalMinutes * MIN;
+  const store = new Store(env.DB);
   const stats: RunStats = { ok: 0, unregistered: 0, retry: 0, skipped: 0, pruned: 0 };
 
-  stats.pruned = store.pruneStale(now - opts.staleDays * 24 * 60 * MIN);
+  const devices = await store.due(now, BATCH);
+  const has = (p: Platform) => devices.some((d) => d.platform === p);
 
-  const devices = store.due(now, opts.batchSize ?? 500);
+  // Build senders only for platforms that have work, reusing cached credentials.
+  const senders: Partial<Record<Platform, Sender & { jwtRejected?: boolean; tokenRejected?: boolean }>> = {};
+  const apns = apnsConfig(env);
+  const sa = parseServiceAccount(env.FCM_SERVICE_ACCOUNT);
+  const cached = has('ios') || has('android') ? await store.cacheGet(['apns_jwt', 'fcm_token'], now) : {};
+  try {
+    if (apns && has('ios')) {
+      let jwt = cached.apns_jwt;
+      if (!jwt) {
+        jwt = await makeApnsJwt(apns, now);
+        await store.cacheSet('apns_jwt', jwt, now + APNS_JWT_TTL);
+      }
+      senders.ios = apnsSender(apns, jwt, { fetch: deps.fetch, nowMs: now, expirySeconds: s.intervalMinutes * 60, log });
+    }
+  } catch (e) {
+    log(`apns setup failed: ${e instanceof Error ? e.message : 'unknown'}`);
+  }
+  try {
+    if (sa && has('android')) {
+      let token = cached.fcm_token;
+      if (!token) {
+        const t = await fetchFcmAccessToken(sa, now, deps.fetch);
+        token = t.token;
+        await store.cacheSet('fcm_token', token, t.expiresAt);
+      }
+      senders.android = fcmSender(sa.project_id, token, { fetch: deps.fetch, priority: s.fcmPriority, ttlSeconds: s.intervalMinutes * 60, log });
+    }
+  } catch (e) {
+    log(`fcm setup failed: ${e instanceof Error ? e.message : 'unknown'}`);
+  }
+
+  const outcomes: Outcome[] = [];
   let next = 0;
   const worker = async () => {
     while (next < devices.length) {
-      const d = devices[next++]!;
+      const d: Device = devices[next++]!;
       const sender = senders[d.platform];
       if (!sender) {
-        // Platform not configured yet: check again next interval.
-        store.markFailed(d.token, now + interval);
+        // Platform not configured (or credentials failed): look again next interval.
+        outcomes.push({ token: d.token, kind: 'retry', nextDueAt: now + interval });
         stats.skipped++;
         continue;
       }
@@ -47,39 +95,21 @@ export async function runOnce(store: DeviceStore, senders: Senders, opts: Schedu
       stats[result]++;
       if (result === 'ok') {
         // +/- 10% jitter so devices registered together don't stay in lockstep.
-        store.markNudged(d.token, now, now + Math.round(interval * (0.9 + 0.2 * random())));
+        outcomes.push({ token: d.token, kind: 'ok', nextDueAt: now + Math.round(interval * (0.9 + 0.2 * random())) });
       } else if (result === 'unregistered') {
-        store.remove(d.token);
+        outcomes.push({ token: d.token, kind: 'unregistered' });
       } else {
         // Back off 2, 4, 8 ... minutes, capped at the interval.
-        const backoff = Math.min(interval, 2 * MIN * 2 ** Math.min(d.failures, 10));
-        store.markFailed(d.token, now + backoff);
+        outcomes.push({ token: d.token, kind: 'retry', nextDueAt: now + Math.min(interval, 2 * MIN * 2 ** Math.min(d.failures, 10)) });
       }
     }
   };
-  await Promise.all(Array.from({ length: Math.min(opts.concurrency ?? 20, devices.length) }, worker));
-  return stats;
-}
+  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, devices.length) }, worker));
 
-/** Runs a pass every minute. Returns a stop function that resolves once the current pass ends. */
-export function startScheduler(store: DeviceStore, senders: Senders, opts: SchedulerOptions): () => Promise<void> {
-  const log = opts.log ?? ((m) => console.log(m));
-  let running: Promise<void> | null = null;
-  const tick = () => {
-    if (running) return; // previous pass still going
-    running = runOnce(store, senders, opts)
-      .then((s) => {
-        if (s.ok + s.unregistered + s.retry + s.skipped + s.pruned > 0) {
-          log(`nudge pass: ok=${s.ok} unregistered=${s.unregistered} retry=${s.retry} skipped=${s.skipped} pruned=${s.pruned}`);
-        }
-      })
-      .catch((e: unknown) => log(`nudge pass failed: ${e instanceof Error ? e.message : 'unknown error'}`))
-      .finally(() => { running = null; });
-  };
-  const timer = setInterval(tick, MIN);
-  tick();
-  return async () => {
-    clearInterval(timer);
-    await running;
-  };
+  // Credentials the push service rejected: drop the cached copy so the next run makes a fresh one.
+  if (senders.ios?.jwtRejected) await store.cacheSet('apns_jwt', '', 0);
+  if (senders.android?.tokenRejected) await store.cacheSet('fcm_token', '', 0);
+
+  stats.pruned = await store.record(outcomes, now, now - s.staleDays * 24 * 60 * MIN);
+  return stats;
 }

@@ -2,117 +2,97 @@
 //   POST   /v1/devices  { token, platform: 'ios' | 'android' }  -> 204
 //   DELETE /v1/devices  { token }                                -> 204 (token in the body, never the URL)
 //   GET    /healthz                                              -> 200
-// Request bodies, tokens and client IPs are never logged or stored beyond the in-memory rate limiter.
-import { timingSafeEqual } from 'node:crypto';
-import type { IncomingMessage, RequestListener, ServerResponse } from 'node:http';
-import { RateLimiter } from './ratelimit.ts';
-import type { DeviceStore } from './store.ts';
+// Request bodies, tokens and client IPs are never logged. IPs are only kept as salted hashes
+// in a per-minute counter that is deleted after two minutes.
+import { settings, type Env } from './env.ts';
+import { sha256Hex } from './jwt.ts';
+import { Store } from './store.ts';
 import { parseRegistration, parseToken } from './validate.ts';
 
 export const MAX_BODY_BYTES = 8 * 1024;
 
-export interface HttpOptions {
-  maxDevices: number;
-  trustProxy: boolean;
-  appKey: string | null;
-  rateLimitPerMinute: number;
-  now?: () => number;
+const BASE_HEADERS = {
+  'content-type': 'text/plain; charset=utf-8',
+  'cache-control': 'no-store',
+  'x-content-type-options': 'nosniff',
+};
+
+function reply(status: number, body: string | null = null, extra: Record<string, string> = {}): Response {
+  return new Response(body, { status, headers: { ...BASE_HEADERS, ...extra } });
 }
 
-class HttpError extends Error {
-  readonly status: number;
-  constructor(status: number) {
-    super(String(status));
-    this.status = status;
-  }
+function keyMatches(given: string | null, expected: string): boolean {
+  if (given === null || given.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < given.length; i++) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
 }
 
-function send(res: ServerResponse, status: number, body = '', extra: Record<string, string> = {}): void {
-  res.writeHead(status, {
-    'content-type': 'text/plain; charset=utf-8',
-    'cache-control': 'no-store',
-    'x-content-type-options': 'nosniff',
-    ...extra,
-  });
-  res.end(body);
-}
-
-function clientKey(req: IncomingMessage, trustProxy: boolean): string {
-  if (trustProxy) {
-    // The right-most address is the one our own proxy saw; earlier ones are client-controlled.
-    const xff = req.headers['x-forwarded-for'];
-    const last = (Array.isArray(xff) ? xff.join(',') : xff ?? '').split(',').pop()?.trim();
-    if (last) return last;
-  }
-  return req.socket.remoteAddress ?? 'unknown';
-}
-
-function keyMatches(given: string | string[] | undefined, expected: string): boolean {
-  if (typeof given !== 'string') return false;
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
-async function readJson(req: IncomingMessage): Promise<unknown> {
-  const type = req.headers['content-type'] ?? '';
-  if (!/^application\/json\s*(;|$)/i.test(type)) throw new HttpError(415);
-  const declared = Number(req.headers['content-length'] ?? 0);
-  if (declared > MAX_BODY_BYTES) throw new HttpError(413);
-  const chunks: Buffer[] = [];
+async function readJson(req: Request): Promise<unknown | Response> {
+  if (!/^application\/json\s*(;|$)/i.test(req.headers.get('content-type') ?? '')) return reply(415, 'bad request');
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY_BYTES) return reply(413, 'too large');
+  if (!req.body) return reply(400, 'bad request');
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
   let size = 0;
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    size += chunk.length;
-    if (size > MAX_BODY_BYTES) throw new HttpError(413);
-    chunks.push(chunk);
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY_BYTES) {
+      await reader.cancel();
+      return reply(413, 'too large');
+    }
+    chunks.push(value);
   }
+  const bytes = new Uint8Array(size);
+  let off = 0;
+  for (const c of chunks) { bytes.set(c, off); off += c.byteLength; }
   try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+    return JSON.parse(new TextDecoder().decode(bytes)) as unknown;
   } catch {
-    throw new HttpError(400);
+    return reply(400, 'bad request');
   }
 }
 
-export function createHandler(store: DeviceStore, opts: HttpOptions): RequestListener {
-  const limiter = new RateLimiter(opts.rateLimitPerMinute, 60_000, 50_000, opts.now);
-  const now = opts.now ?? Date.now;
+/** Random salt kept in D1 so hashed IPs can't be reversed by hashing every IPv4 address. */
+async function salt(store: Store, now: number): Promise<string> {
+  const c = await store.cacheGet(['ip_salt'], now);
+  if (c.ip_salt) return c.ip_salt;
+  const s = crypto.randomUUID();
+  await store.cacheSet('ip_salt', s, now + 7 * 24 * 60 * 60_000);
+  return s;
+}
 
-  const handle = async (req: IncomingMessage, res: ServerResponse): Promise<void> => {
-    const path = (req.url ?? '/').split('?')[0];
+export async function handle(req: Request, env: Env, now = Date.now()): Promise<Response> {
+  const path = new URL(req.url).pathname;
+  if (path === '/healthz') {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return reply(405, null, { allow: 'GET, HEAD' });
+    return reply(200, 'ok');
+  }
+  if (path !== '/v1/devices') return reply(404, 'not found');
+  if (req.method !== 'POST' && req.method !== 'DELETE') return reply(405, null, { allow: 'POST, DELETE' });
 
-    if (path === '/healthz') {
-      if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, '', { allow: 'GET, HEAD' });
-      return send(res, 200, 'ok');
-    }
-    if (path !== '/v1/devices') return send(res, 404, 'not found');
-    if (req.method !== 'POST' && req.method !== 'DELETE') return send(res, 405, '', { allow: 'POST, DELETE' });
+  const s = settings(env);
+  const store = new Store(env.DB);
 
-    if (!limiter.hit(clientKey(req, opts.trustProxy))) return send(res, 429, 'slow down', { 'retry-after': '60' });
-    if (opts.appKey && !keyMatches(req.headers['x-app-key'], opts.appKey)) return send(res, 401, 'unauthorized');
+  // Cloudflare sets CF-Connecting-IP itself; clients can't spoof it.
+  const ip = req.headers.get('cf-connecting-ip') ?? 'unknown';
+  const key = (await sha256Hex(`${await salt(store, now)}|${ip}`)).slice(0, 32);
+  if ((await store.hit(key, now)) > s.rateLimitPerMinute) return reply(429, 'slow down', { 'retry-after': '60' });
+  if (s.appKey && !keyMatches(req.headers.get('x-app-key'), s.appKey)) return reply(401, 'unauthorized');
 
-    const body = await readJson(req);
-    if (req.method === 'POST') {
-      const reg = parseRegistration(body);
-      if (!reg) return send(res, 400, 'bad request');
-      if (!store.upsert(reg.token, reg.platform, now(), opts.maxDevices)) return send(res, 503, 'full', { 'retry-after': '3600' });
-      return send(res, 204);
-    }
-    const token = parseToken(body);
-    if (!token) return send(res, 400, 'bad request');
-    store.remove(token);
-    return send(res, 204); // same answer whether or not it existed
-  };
+  const body = await readJson(req);
+  if (body instanceof Response) return body;
 
-  return (req, res) => {
-    handle(req, res).catch((e: unknown) => {
-      if (res.headersSent) return res.destroy();
-      if (e instanceof HttpError) {
-        // Stop reading an oversized or unwanted body.
-        send(res, e.status, e.status === 413 ? 'too large' : 'bad request', { connection: 'close' });
-        return;
-      }
-      console.error('request failed:', e instanceof Error ? e.name : 'unknown');
-      send(res, 500, 'error');
-    });
-  };
+  if (req.method === 'POST') {
+    const reg = parseRegistration(body);
+    if (!reg) return reply(400, 'bad request');
+    if (!(await store.upsert(reg.token, reg.platform, now, s.maxDevices))) return reply(503, 'full', { 'retry-after': '3600' });
+    return reply(204);
+  }
+  const token = parseToken(body);
+  if (!token) return reply(400, 'bad request');
+  await store.remove(token);
+  return reply(204); // same answer whether or not it existed
 }

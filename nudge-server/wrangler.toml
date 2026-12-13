@@ -1,0 +1,28 @@
+# Cloudflare Workers config (free plan, no card needed).
+name = "open-grades-nudge"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["* * * * *"]   # every minute; each run nudges up to 40 devices that are due
+
+[[d1_databases]]
+binding = "DB"
+database_name = "open-grades-nudge"
+database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+migrations_dir = "migrations"
+
+[vars]
+NUDGE_INTERVAL_MINUTES = "60"
+STALE_DAYS = "30"
+MAX_DEVICES = "5000"
+RATE_LIMIT_PER_MINUTE = "30"
+FCM_PRIORITY = "normal"
+APNS_BUNDLE_ID = "io.github.yipeee.opengrades"
+APNS_PRODUCTION = "false"
+
+# Secrets (never in this file): set with `npx wrangler secret put NAME`
+#   FCM_SERVICE_ACCOUNT  - the Firebase service account JSON
+#   APNS_KEY, APNS_KEY_ID, APNS_TEAM_ID - later, once there's an Apple Developer account
+#   APP_KEY              - optional, >= 16 chars; must match EXPO_PUBLIC_NUDGE_APP_KEY in the app
