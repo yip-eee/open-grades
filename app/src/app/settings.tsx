@@ -216,7 +216,7 @@ export default function SettingsScreen() {
         <ListRow title={`School: ${school ?? 'not set'}`} right={<Text style={{ color: t.accent, fontSize: 15 }}>Change</Text>} onPress={() => router.push('/choose-school')} />
         <ListRow title={classes.length ? 'Signed in to Aeries' : 'Not signed in'} subtitle={classes.length ? `${classes.length} classes` : undefined} />
         <ListRow title="Refresh grades now" tone="accent" onPress={() => refresh('pull')} />
-        <ListRow title="Add another account" tone="accent" onPress={() => router.push({ pathname: '/connect', params: { mode: 'add' } })} />
+        <ListRow title="Switch account" tone="accent" onPress={() => router.push({ pathname: '/connect', params: { mode: 'add' } })} />
         <ListRow
           last
           tone="bad"

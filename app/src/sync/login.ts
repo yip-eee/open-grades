@@ -62,7 +62,7 @@ export async function finishSignIn(district: District, credentials: Credentials,
   if (data.classes.length === 0) {
     return fail('error', "Signed in, but your school's portal didn't list any classes yet. Try again in a minute.");
   }
-  // Another student (Settings > Add another account) or another school: start from a clean slate,
+  // Another student (Settings > Switch account) or another school: start from a clean slate,
   // so the last student's attendance history, grade trends and widgets don't mix into this one's.
   if (isDifferentSignIn(await savedSignIn(), { portalBaseUrl: district.baseUrl, username: credentials.username })) {
     await clearLocalData();
