@@ -66,6 +66,9 @@ export interface PlannerEvent {
   repeat: Repeat;
 }
 
+/** The project's own nudge server (it only stores push tokens). People can point the app at their own in Settings. */
+export const DEFAULT_NUDGE_SERVER_URL = 'https://open-grades-nudge.open-grades.workers.dev';
+
 export interface Settings {
   theme: ThemeMode;
   accent: string; // hex
@@ -107,7 +110,7 @@ export const defaultSettings: Settings = {
   density: 'comfortable',
   classes: {},
   alerts: { enabled: true, attendance: true },
-  nudgeServer: { enabled: false },
+  nudgeServer: { enabled: false, url: DEFAULT_NUDGE_SERVER_URL },
   gpa: defaultGpa,
   events: [],
   dayTypes: {},
@@ -166,3 +169,9 @@ export const useSettings = create<SettingsStore>()(
     { name: 'open-grades-settings', version: 1, storage: createJSONStorage(() => kv) },
   ),
 );
+
+/** The nudge server to use, or null when it is turned off. Settings saved before the default existed have no URL. */
+export function nudgeServerUrl(n: Settings['nudgeServer']): string | null {
+  if (!n.enabled) return null;
+  return n.url?.trim() || DEFAULT_NUDGE_SERVER_URL;
+}
