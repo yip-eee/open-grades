@@ -34,6 +34,8 @@ export interface GradeRow {
 export interface GradesWidgetProps {
   rows: GradeRow[];
   accent: string;
+  /** The accent lifted so it reads on a dark background (dark-mode widgets, Live Activity). */
+  accentDark: string;
   blurred: boolean;
   updated: string; // "Updated 3:42 PM" or ""
   empty: string; // shown when there are no rows
@@ -53,6 +55,8 @@ export interface NextClassWidgetProps {
   nextTime: string; // "10:46 AM"
   upcoming: { id: string; title: string; room: string; time: string; color: string }[];
   accent: string;
+  /** The accent lifted so it reads on a dark background (dark-mode widgets, Live Activity). */
+  accentDark: string;
   url: string;
 }
 
@@ -66,6 +70,8 @@ export interface GpaWidgetProps {
   primary: string;
   classes: number;
   accent: string;
+  /** The accent lifted so it reads on a dark background (dark-mode widgets, Live Activity). */
+  accentDark: string;
   blurred: boolean;
 }
 
@@ -84,6 +90,8 @@ export interface RecentItem {
 export interface RecentWidgetProps {
   items: RecentItem[];
   accent: string;
+  /** The accent lifted so it reads on a dark background (dark-mode widgets, Live Activity). */
+  accentDark: string;
   blurred: boolean;
   empty: string;
 }
@@ -103,6 +111,8 @@ export interface CountdownProps {
   dayIndex: number; // 1-based position of this class in the day
   dayTotal: number;
   accent: string;
+  /** The accent lifted so it reads on a dark background (dark-mode widgets, Live Activity). */
+  accentDark: string;
 }
 
 export interface WidgetInputs {
@@ -124,6 +134,26 @@ export interface WidgetInputs {
 }
 
 // ---------- formatting ----------
+
+/** Mixes a hex color toward white until it has enough contrast on a near-black background. */
+export function legibleOnDark(hex: string, minLuminance = 0.3): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  const lum = (c: number[]) => {
+    const [r, g, b] = c.map((v) => {
+      const x = v / 255;
+      return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  let c = rgb;
+  for (let t = 0; t <= 1 && lum(c) < minLuminance; t += 0.05) {
+    c = rgb.map((v) => Math.round(v + (255 - v) * t));
+  }
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
 
 export function clockLabel(ms: number, withMeridiem = true): string {
   const d = new Date(ms);
@@ -217,6 +247,7 @@ export function buildGrades(inputs: WidgetInputs): GradesWidgetProps {
   return {
     rows,
     accent: inputs.accent,
+    accentDark: legibleOnDark(inputs.accent),
     blurred: inputs.blur,
     updated: inputs.fetchedAt ? `Updated ${clockLabel(Date.parse(inputs.fetchedAt))}` : '',
     empty: inputs.classes.length === 0 ? 'Open Open Grades to sign in' : 'All classes are hidden',
@@ -235,6 +266,7 @@ export function buildNextClassAt(inputs: WidgetInputs, periods: DayPeriod[], at:
   const colorOf = (p: DayPeriod) => (p.classId && byId.get(p.classId)?.color) || inputs.accent;
   const base = {
     accent: inputs.accent,
+    accentDark: legibleOnDark(inputs.accent),
     upcoming: periods
       .filter((p) => p.end > at && p !== w.current)
       .slice(0, 6)
@@ -306,12 +338,13 @@ export function buildGpa(inputs: WidgetInputs): GpaWidgetProps {
     primary: inputs.blur ? MASK : fmtGpa(primaryValue),
     classes: inputs.classes.filter((c) => c.letter || c.percent != null).length,
     accent: inputs.accent,
+    accentDark: legibleOnDark(inputs.accent),
     blurred: inputs.blur,
   };
 }
 
 /** The most recently graded assignments across visible classes, newest first. */
-export function buildRecent(inputs: WidgetInputs, limit = 6): RecentWidgetProps {
+export function buildRecent(inputs: WidgetInputs, limit = 7): RecentWidgetProps {
   const classes = new Map(orderedClasses(inputs).map((c) => [c.id, c] as const));
   const graded: Assignment[] = [];
   for (const [classId, list] of Object.entries(inputs.assignments)) {
@@ -335,7 +368,7 @@ export function buildRecent(inputs: WidgetInputs, limit = 6): RecentWidgetProps 
       url: `${URL_SCHEME}class/${encodeURIComponent(a.classId)}`,
     };
   });
-  return { items, accent: inputs.accent, blurred: inputs.blur, empty: 'No graded work yet' };
+  return { items, accent: inputs.accent, accentDark: legibleOnDark(inputs.accent), blurred: inputs.blur, empty: 'No graded work yet' };
 }
 
 function trim(n: number): string {
@@ -369,6 +402,7 @@ export function buildCountdown(inputs: WidgetInputs, at = inputs.now.getTime()):
       dayIndex: periods.indexOf(c) + 1,
       dayTotal: periods.length,
       accent: inputs.accent,
+      accentDark: legibleOnDark(inputs.accent),
     };
   }
   const n = w.next!;
@@ -387,6 +421,7 @@ export function buildCountdown(inputs: WidgetInputs, at = inputs.now.getTime()):
     dayIndex: periods.indexOf(n) + 1,
     dayTotal: periods.length,
     accent: inputs.accent,
+    accentDark: legibleOnDark(inputs.accent),
   };
 }
 

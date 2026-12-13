@@ -9,6 +9,7 @@ import {
   buildNextClassTimeline,
   buildRecent,
   clockLabel,
+  legibleOnDark,
   rangeLabel,
   shortDate,
   type WidgetInputs,
@@ -100,6 +101,22 @@ describe('formatting', () => {
     expect(shortDate('2026-12-11')).toBe('Dec 11');
     expect(shortDate(undefined)).toBe('');
   });
+
+  it('lifts dark accents so they read on black, and leaves bright ones alone', () => {
+    const lum = (hex: string) => {
+      const n = parseInt(hex.slice(1), 16);
+      const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    for (const hex of ['#0F766E', '#2563EB', '#7C3AED', '#475569', '#000000']) {
+      expect(lum(legibleOnDark(hex))).toBeGreaterThanOrEqual(0.3);
+    }
+    expect(legibleOnDark('#FACC15')).toBe('#FACC15');
+    expect(legibleOnDark('not a color')).toBe('not a color');
+  });
 });
 
 describe('grades widget', () => {
@@ -131,7 +148,8 @@ describe('grades widget', () => {
       expect(r.missing).toBe(0);
       expect(r.trend).toBe('none');
     }
-    expect(JSON.stringify(g)).not.toContain('91');
+    // Colors are hex strings and can contain digits like '91' by chance.
+    expect(JSON.stringify(g).replace(/#[0-9a-f]{6}/gi, '')).not.toContain('91');
   });
 
   it('url-encodes class ids', () => {

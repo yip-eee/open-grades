@@ -1,5 +1,5 @@
 // Android recent-grades widget.
-import { Column, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
+import { Column, LazyColumn, Row, Spacer, Text } from '@expo/ui/jetpack-compose';
 import { background, cornerRadius, fillMaxSize, fillMaxWidth, height, openURL, paddingAll, width } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 import type { RecentWidgetProps } from '../model';
@@ -14,29 +14,31 @@ const RecentWidget = (props: RecentWidgetProps, env: WidgetEnvironment) => {
 
   return (
     <Column modifiers={[fillMaxSize(), background(bg), cornerRadius(20), paddingAll(14), openURL('opengrades://')]}>
-      <Text color={props.accent} style={{ fontSize: 12, fontWeight: 'bold' }}>RECENTLY GRADED</Text>
+      <Text color={(dark && props.accentDark) || props.accent} style={{ fontSize: 12, fontWeight: 'bold' }}>RECENTLY GRADED</Text>
       <Spacer modifiers={[height(6)]} />
       {items.length === 0 ? <Text color={muted} style={{ fontSize: 13 }}>{props.empty}</Text> : null}
-      {items.map((it) => (
-        <Column key={it.id} modifiers={[fillMaxWidth(), openURL(it.url)]}>
-          <Row modifiers={[fillMaxWidth()]} verticalAlignment="center">
-            <Text color={it.color} style={{ fontSize: 13 }}>●</Text>
-            <Spacer modifiers={[width(6)]} />
-            <Text color={fg} maxLines={1} style={{ fontSize: 14 }}>{it.name}</Text>
-            <Spacer modifiers={[width(8)]} />
-            <Text color={fg} style={{ fontSize: 14, fontWeight: 'bold' }}>{it.percent}</Text>
-          </Row>
-          <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{`${it.className} · ${it.score}${it.date ? ` · ${it.date}` : ''}`}</Text>
-          <Spacer modifiers={[height(6)]} />
-        </Column>
-      ))}
+      <LazyColumn modifiers={[fillMaxSize()]}>
+        {items.map((it) => (
+          <Column key={it.id} modifiers={[fillMaxWidth(), openURL(it.url)]}>
+            <Row modifiers={[fillMaxWidth()]} verticalAlignment="center">
+              <Text color={it.color} style={{ fontSize: 13 }}>●</Text>
+              <Spacer modifiers={[width(6)]} />
+              <Text color={fg} maxLines={1} style={{ fontSize: 14 }}>{it.name}</Text>
+              <Spacer modifiers={[width(8)]} />
+              <Text color={fg} style={{ fontSize: 14, fontWeight: 'bold' }}>{it.percent}</Text>
+            </Row>
+            <Text color={muted} maxLines={1} style={{ fontSize: 11 }}>{`${it.className} · ${it.score}${it.date ? ` · ${it.date}` : ''}`}</Text>
+            <Spacer modifiers={[height(6)]} />
+          </Column>
+        ))}
+      </LazyColumn>
     </Column>
   );
 };
 
 export default createWidget<RecentWidgetProps>('RecentWidget', RecentWidget, {
   items: [],
-  accent: '#0F766E',
+  accent: '#0F766E', accentDark: '#14B8A6',
   blurred: false,
   empty: 'No graded work yet',
 });
