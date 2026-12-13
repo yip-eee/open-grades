@@ -10,6 +10,9 @@ function label(title: string, count?: number) {
     return (
       <View style={{ alignItems: 'center', paddingTop: 6 }}>
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
           style={{
             color,
             fontFamily: fontFor(focused ? '800' : '600'),
@@ -42,6 +45,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Grades', tabBarLabel: label('Grades') }} />
       <Tabs.Screen name="planner" options={{ title: 'Planner', tabBarLabel: label('Planner') }} />
+      <Tabs.Screen name="todo" options={{ title: 'To-do', tabBarLabel: label('To-do') }} />
       <Tabs.Screen
         name="attendance"
         options={{ title: 'Attendance', tabBarLabel: label('Attendance', recent), tabBarAccessibilityLabel: recent ? `Attendance, ${recent} recent` : 'Attendance' }}
