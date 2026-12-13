@@ -12,7 +12,8 @@
     "typecheck": "tsc --noEmit",
     "deploy": "wrangler deploy",
     "dev": "wrangler dev --test-scheduled",
-    "setup": "bash scripts/setup.sh"
+    "setup": "bash scripts/setup.sh",
+    "check": "bash scripts/check.sh"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
