@@ -43,6 +43,6 @@ export default createWidget<GpaWidgetProps>('GpaWidget', GpaWidget, {
   primaryLabel: 'Unweighted',
   primary: '—',
   classes: 0,
-  accent: '#0F766E',
+  accent: '#0F766E', accentDark: '#14B8A6',
   blurred: false,
 });

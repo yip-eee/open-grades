@@ -1,7 +1,7 @@
 // iOS home screen grades widget (small, medium, large). SwiftUI through Expo UI.
 // The layout function runs in the widget's own runtime: no imports or outside values inside it,
 // everything comes in through props (built by ../model.ts).
-import { HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { HStack, Image, Link, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
   containerBackground,
   font,
@@ -21,6 +21,7 @@ export type GradesWidgetConfig = { focus: string };
 const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWidgetConfig>) => {
   'widget';
   const dark = env.colorScheme === 'dark';
+  const accent = (dark && props.accentDark) || props.accent;
   const bg = dark ? '#16181D' : '#FFFFFF';
   const muted = dark ? '#9CA3AF' : '#6B7280';
   const family = env.widgetFamily ?? 'systemMedium';
@@ -31,7 +32,7 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
   if (rows.length === 0) {
     return (
       <VStack alignment="leading" spacing={6} modifiers={[containerBackground(bg, 'widget'), widgetURL('opengrades://')]}>
-        <Text modifiers={[font({ textStyle: 'headline' }), foregroundStyle(props.accent)]}>Grades</Text>
+        <Text modifiers={[font({ textStyle: 'headline' }), foregroundStyle(accent)]}>Grades</Text>
         <Text modifiers={[font({ textStyle: 'footnote' }), foregroundStyle(muted)]}>{props.empty}</Text>
       </VStack>
     );
@@ -71,30 +72,33 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
   return (
     <VStack alignment="leading" spacing={compact ? 5 : 6} modifiers={[containerBackground(bg, 'widget'), widgetURL('opengrades://')]}>
       <HStack>
-        <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(props.accent)]}>GRADES</Text>
+        <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(accent)]}>GRADES</Text>
         <Spacer />
         {compact ? null : <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle(muted)]}>{props.updated}</Text>}
       </HStack>
       {shown.map((r) => (
-        <HStack key={r.id} spacing={6}>
-          <Image systemName="circle.fill" size={7} color={r.color} />
-          <Text modifiers={[font({ textStyle: compact ? 'caption' : 'subheadline' }), lineLimit(1)]}>{r.name}</Text>
-          <Spacer />
-          {r.missing > 0 && !compact ? (
-            <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle('#DC2626')]}>{`${r.missing}!`}</Text>
-          ) : null}
-          <Text
-            modifiers={[
-              font({ textStyle: compact ? 'caption' : 'subheadline', weight: 'semibold', design: 'rounded' }),
-              monospacedDigit(),
-              lineLimit(1),
-              privacySensitive(),
-            ]}>
-            {compact ? r.letter : r.grade}
-          </Text>
-          {r.trend === 'up' ? <Image systemName="arrow.up" size={9} color="#16A34A" /> : null}
-          {r.trend === 'down' ? <Image systemName="arrow.down" size={9} color="#DC2626" /> : null}
-        </HStack>
+        // Medium and large widgets open the tapped class; the small one ignores links and uses widgetURL.
+        <Link key={r.id} destination={r.url}>
+          <HStack spacing={6}>
+            <Image systemName="circle.fill" size={7} color={r.color} />
+            <Text modifiers={[font({ textStyle: compact ? 'caption' : 'subheadline' }), lineLimit(1)]}>{r.name}</Text>
+            <Spacer />
+            {r.missing > 0 && !compact ? (
+              <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle('#DC2626')]}>{`${r.missing}!`}</Text>
+            ) : null}
+            <Text
+              modifiers={[
+                font({ textStyle: compact ? 'caption' : 'subheadline', weight: 'semibold', design: 'rounded' }),
+                monospacedDigit(),
+                lineLimit(1),
+                privacySensitive(),
+              ]}>
+              {compact ? r.letter : r.grade}
+            </Text>
+            {r.trend === 'up' ? <Image systemName="arrow.up" size={9} color="#16A34A" /> : null}
+            {r.trend === 'down' ? <Image systemName="arrow.down" size={9} color="#DC2626" /> : null}
+          </HStack>
+        </Link>
       ))}
       {rows.length > shown.length && !compact ? (
         <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle(muted)]}>{`+${rows.length - shown.length} more`}</Text>
@@ -107,6 +111,7 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
 export default createWidget<GradesWidgetProps, GradesWidgetConfig>('GradesWidget', GradesWidget, {
   rows: [],
   accent: '#0F766E',
+  accentDark: '#14B8A6',
   blurred: false,
   updated: '',
   empty: 'Open Open Grades to sign in',

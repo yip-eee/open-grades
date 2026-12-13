@@ -50,6 +50,6 @@ export default createWidget<NextClassWidgetProps>('NextClassWidget', NextClassWi
   nextRoom: '',
   nextTime: '',
   upcoming: [],
-  accent: '#0F766E',
+  accent: '#0F766E', accentDark: '#14B8A6',
   url: 'opengrades://planner',
 });

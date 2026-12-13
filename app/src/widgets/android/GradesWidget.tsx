@@ -46,7 +46,7 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment) => {
 
 export default createWidget<GradesWidgetProps>('GradesWidget', GradesWidget, {
   rows: [],
-  accent: '#0F766E',
+  accent: '#0F766E', accentDark: '#14B8A6',
   blurred: false,
   updated: '',
   empty: 'Open Open Grades to sign in',

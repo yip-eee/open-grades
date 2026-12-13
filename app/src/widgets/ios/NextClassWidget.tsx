@@ -1,11 +1,13 @@
 // iOS next-class widget: home screen (small, medium) and Lock Screen (circular, rectangular, inline).
 // The app writes a timeline with one entry per bell, so it stays right all day without the app running.
-import { Gauge, HStack, Image, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import { AccessoryWidgetBackground, Gauge, HStack, Image, ProgressView, Spacer, Text, VStack, ZStack } from '@expo/ui/swift-ui';
 import {
   containerBackground,
   font,
   foregroundStyle,
+  frame,
   gaugeStyle,
+  labelsHidden,
   lineLimit,
   monospacedDigit,
   multilineTextAlignment,
@@ -18,6 +20,7 @@ import type { NextClassWidgetProps } from '../model';
 const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
+  const accent = (dark && props.accentDark) || props.accent;
   const bg = dark ? '#16181D' : '#FFFFFF';
   const muted = dark ? '#9CA3AF' : '#6B7280';
   const family = env.widgetFamily ?? 'systemSmall';
@@ -38,17 +41,25 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
   }
   if (family === 'accessoryCircular') {
     return (
-      <VStack modifiers={[widgetURL(props.url), containerBackground('clear', 'widget')]}>
+      <ZStack modifiers={[widgetURL(props.url), containerBackground('clear', 'widget')]}>
+        <AccessoryWidgetBackground />
         {range ? (
-          <ProgressView timerInterval={range} countsDown modifiers={[tint('white')]}>
-            <Text modifiers={[font({ size: 11, weight: 'semibold' }), lineLimit(1)]}>{props.period ? `P${props.period}` : ''}</Text>
-          </ProgressView>
+          // A timer text instead of a ring: the circular ProgressView's countdown label overflows the circle.
+          <VStack spacing={1}>
+            <Text modifiers={[font({ size: 10, weight: 'semibold' }), lineLimit(1)]}>{props.period ? `P${props.period}` : verb.toUpperCase()}</Text>
+            <Text
+              timerInterval={range}
+              countsDown
+              modifiers={[font({ size: 14, weight: 'semibold', design: 'rounded' }), monospacedDigit(), multilineTextAlignment('center'), frame({ maxWidth: 50 })]}>
+              {''}
+            </Text>
+          </VStack>
         ) : (
           <Gauge value={0} modifiers={[gaugeStyle('circular')]}>
             <Image systemName="checkmark" size={14} />
           </Gauge>
         )}
-      </VStack>
+      </ZStack>
     );
   }
   if (family === 'accessoryRectangular') {
@@ -69,10 +80,13 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
   // ----- Home screen -----
   if (!live) {
     return (
-      <VStack alignment="leading" spacing={6} modifiers={[containerBackground(bg, 'widget'), widgetURL(props.url)]}>
-        <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(props.accent)]}>SCHEDULE</Text>
+      <VStack
+        alignment="leading"
+        spacing={6}
+        modifiers={[frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }), containerBackground(bg, 'widget'), widgetURL(props.url)]}>
+        <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(accent)]}>SCHEDULE</Text>
         <Spacer />
-        <Image systemName={props.state === 'done' ? 'checkmark.circle.fill' : 'moon.zzz.fill'} size={26} color={props.accent} />
+        <Image systemName={props.state === 'done' ? 'checkmark.circle.fill' : 'moon.zzz.fill'} size={26} color={accent} />
         <Text modifiers={[font({ textStyle: 'headline' })]}>{props.headline}</Text>
       </VStack>
     );
@@ -80,7 +94,7 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
 
   const header = (
     <HStack>
-      <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(props.accent)]}>{props.headline.toUpperCase()}</Text>
+      <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(accent)]}>{props.headline.toUpperCase()}</Text>
       <Spacer />
       {props.period ? <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle(muted)]}>{`Period ${props.period}`}</Text> : null}
     </HStack>
@@ -89,10 +103,10 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
     <VStack alignment="leading" spacing={3}>
       <Text modifiers={[font({ textStyle: 'headline' }), lineLimit(2)]}>{props.title}</Text>
       {props.room ? <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(muted)]}>{`Room ${props.room}`}</Text> : null}
-      <Text timerInterval={range} countsDown modifiers={[font({ size: 26, weight: 'semibold', design: 'rounded' }), monospacedDigit(), foregroundStyle(props.accent)]}>
+      <Text timerInterval={range} countsDown modifiers={[font({ size: 26, weight: 'semibold', design: 'rounded' }), monospacedDigit(), foregroundStyle(accent)]}>
         {''}
       </Text>
-      <ProgressView timerInterval={range} countsDown modifiers={[tint(props.accent)]}>{null}</ProgressView>
+      <ProgressView timerInterval={range} countsDown modifiers={[tint(accent), labelsHidden()]}>{null}</ProgressView>
     </VStack>
   );
 
@@ -147,5 +161,6 @@ export default createWidget<NextClassWidgetProps>('NextClassWidget', NextClassWi
   nextTime: '',
   upcoming: [],
   accent: '#0F766E',
+  accentDark: '#14B8A6',
   url: 'opengrades://planner',
 });

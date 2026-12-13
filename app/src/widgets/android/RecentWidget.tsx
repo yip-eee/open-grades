@@ -36,7 +36,7 @@ const RecentWidget = (props: RecentWidgetProps, env: WidgetEnvironment) => {
 
 export default createWidget<RecentWidgetProps>('RecentWidget', RecentWidget, {
   items: [],
-  accent: '#0F766E',
+  accent: '#0F766E', accentDark: '#14B8A6',
   blurred: false,
   empty: 'No graded work yet',
 });

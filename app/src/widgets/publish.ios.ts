@@ -30,11 +30,11 @@ export function publishSchedule(timeline: WidgetBundle['nextTimeline']): void {
 }
 
 export function clearWidgets(): void {
-  GradesWidget.updateSnapshot({ rows: [], accent: '#0F766E', blurred: false, updated: '', empty: 'Open Open Grades to sign in' });
+  GradesWidget.updateSnapshot({ rows: [], accent: '#0F766E', accentDark: '#14B8A6', blurred: false, updated: '', empty: 'Open Open Grades to sign in' });
   GradesWidget.setConfigurationParameterEnum('focus', [{ name: 'All classes', value: 'all' }]);
   lastFocusOptions = '';
-  GpaWidget.updateSnapshot({ unweighted: '—', weighted: '—', value: 0, max: 4, primaryLabel: 'Unweighted', primary: '—', classes: 0, accent: '#0F766E', blurred: false });
-  RecentWidget.updateSnapshot({ items: [], accent: '#0F766E', blurred: false, empty: 'Open Open Grades to sign in' });
+  GpaWidget.updateSnapshot({ unweighted: '—', weighted: '—', value: 0, max: 4, primaryLabel: 'Unweighted', primary: '—', classes: 0, accent: '#0F766E', accentDark: '#14B8A6', blurred: false });
+  RecentWidget.updateSnapshot({ items: [], accent: '#0F766E', accentDark: '#14B8A6', blurred: false, empty: 'Open Open Grades to sign in' });
 }
 
 const URL = 'opengrades://planner';
