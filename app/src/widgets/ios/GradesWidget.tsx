@@ -121,7 +121,7 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
                 ]}>
                 {r.period || '·'}
               </Text>
-              <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: compact ? 14 : 15 }), foregroundStyle(ink), lineLimit(1)]}>{r.name.toUpperCase()}</Text>
+              <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: compact ? 14 : 15 }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.75)]}>{r.name.toUpperCase()}</Text>
               <Spacer />
               {r.missing > 0 && !compact ? (
                 <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 11 }), foregroundStyle(bad)]}>{`${r.missing} MISSING`}</Text>

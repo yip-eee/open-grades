@@ -71,7 +71,7 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
   if (family === 'accessoryRectangular') {
     return (
       <VStack alignment="leading" spacing={1} modifiers={[widgetURL(props.url), containerBackground('clear', 'widget')]}>
-        <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 11 }), kerning(1.2)]}>{props.headline.toUpperCase()}</Text>
+        <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 11 }), kerning(1.2)]}>{live ? props.headline.toUpperCase() : 'SCHEDULE'}</Text>
         <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 17 }), lineLimit(1)]}>{(live ? props.title : props.headline).toUpperCase()}</Text>
         {range ? (
           <HStack spacing={4}>

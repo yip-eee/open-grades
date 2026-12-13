@@ -77,7 +77,7 @@ export default function ConnectScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.bar}>
-        {mode === 'add' ? <BarText title="Cancel" onPress={() => router.back()} /> : <View />}
+        {mode === 'add' || router.canGoBack() ? <BarText title="Cancel" onPress={() => router.back()} /> : <View />}
         <BarText title="Get help" onPress={help} />
       </View>
       <ScrollView contentContainerStyle={[styles.body, READABLE, { paddingBottom: insets.bottom + 24 }]}>
