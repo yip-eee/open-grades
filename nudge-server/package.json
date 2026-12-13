@@ -4,12 +4,15 @@
   "private": true,
   "type": "module",
   "description": "Cloudflare Worker that sends silent wake-up pushes so the app refreshes grades in the background. Stores push tokens only.",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
     "deploy": "wrangler deploy",
-    "dev": "wrangler dev --test-scheduled"
+    "dev": "wrangler dev --test-scheduled",
+    "setup": "bash scripts/setup.sh"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

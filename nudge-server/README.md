@@ -13,22 +13,20 @@ tokens live in a **D1** database. Nothing to host or keep running.
 ## First-time setup (on your Mac, in Terminal)
 
 You need a free Cloudflare account (sign up at dash.cloudflare.com, no card) and the Firebase
-key file in this folder (`firebase-service-account.json`, git-ignored).
+key file in this folder (`firebase-service-account.json`, git-ignored). Then:
 
 ```sh
 cd ~/Projects/open-grades/nudge-server
 npm install
-npx wrangler login                                   # opens the browser; click Allow
-npx wrangler d1 create open-grades-nudge             # prints a database_id
-#   -> paste that id into wrangler.toml where it says REPLACE_WITH_ID_FROM_wrangler_d1_create
-npx wrangler d1 migrations apply open-grades-nudge --remote
-npx wrangler secret put FCM_SERVICE_ACCOUNT < firebase-service-account.json
-npx wrangler deploy                                  # prints https://open-grades-nudge.<you>.workers.dev
-curl https://open-grades-nudge.<you>.workers.dev/healthz   # -> ok
+npm run setup
 ```
 
-The first `wrangler deploy` may ask you to pick a `workers.dev` subdomain; any name works.
-Put the printed URL in the app's nudge server setting.
+`npm run setup` ([scripts/setup.sh](scripts/setup.sh)) logs in to Cloudflare (a browser tab opens;
+click Allow), creates the D1 database and writes its id into `wrangler.toml`, creates the tables,
+uploads the Firebase key as an encrypted secret, and deploys. It's safe to run again. The first
+deploy may ask you to pick a `workers.dev` subdomain; any name works. It ends by printing
+`https://open-grades-nudge.<you>.workers.dev`: put that in the app's nudge server setting, and
+`curl` its `/healthz` to see `ok`.
 
 Later, for iPhones (needs a paid Apple Developer account and an APNs `.p8` key):
 
