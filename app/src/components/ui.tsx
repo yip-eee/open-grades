@@ -132,11 +132,18 @@ export function Segmented<T extends string>({
 
 export function Button({ title, onPress, kind = 'primary', disabled, style }: { title: string; onPress(): void; kind?: 'primary' | 'plain' | 'danger'; disabled?: boolean; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
-  const bg = kind === 'primary' ? t.accent : kind === 'danger' ? t.bad : 'transparent';
-  const fg = kind === 'plain' ? t.accent : '#FFFFFF';
+  // Ink, not the accent: a solid black (or paper, in dark) bar with narrow capitals, like the rest of the app.
+  const bg = disabled ? 'transparent' : kind === 'primary' ? t.text : kind === 'danger' ? t.bad : 'transparent';
+  const fg = disabled ? t.muted : kind === 'primary' ? t.background : kind === 'danger' ? '#FFFFFF' : t.text;
   return (
-    <Pressable onPress={onPress} disabled={disabled} style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: disabled ? 0.4 : pressed ? 0.75 : 1 }, style]}>
-      <Text style={[styles.buttonText, { color: fg }]}>{title}</Text>
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!disabled }}
+      style={({ pressed }) => [styles.button, { backgroundColor: bg, borderColor: disabled ? t.border : kind === 'plain' ? t.text : bg, opacity: pressed ? 0.75 : 1 }, style]}
+    >
+      <Text narrow style={[styles.buttonText, { color: fg }]}>{title.toUpperCase()}</Text>
     </Pressable>
   );
 }
@@ -145,7 +152,7 @@ export function Stepper({ value, onChange, min = 0, max = 99, step = 1, format }
   const t = useTheme();
   const btn = (label: string, next: number, disabled: boolean) => (
     <Pressable onPress={() => onChange(next)} disabled={disabled} style={[styles.stepBtn, { borderColor: t.border, opacity: disabled ? 0.3 : 1 }]}>
-      <Text style={[styles.stepText, { color: t.accent }]}>{label}</Text>
+      <Text style={[styles.stepText, { color: t.text }]}>{label}</Text>
     </Pressable>
   );
   return (
@@ -173,8 +180,8 @@ export function SheetHeader({ left, title, right, color }: { left?: ReactNode; t
   return (
     <View style={styles.sheetHeader}>
       <View style={styles.sheetSide}>{left}</View>
-      <Text style={[styles.sheetTitle, { color: color ?? t.text }]} numberOfLines={1}>
-        {title}
+      <Text narrow style={[styles.sheetTitle, { color: color ?? t.text }]} numberOfLines={1}>
+        {title?.toUpperCase()}
       </Text>
       <View style={[styles.sheetSide, { alignItems: 'flex-end' }]}>{right}</View>
     </View>
@@ -185,7 +192,7 @@ export function TextButton({ title, onPress, color, bold }: { title: string; onP
   const t = useTheme();
   return (
     <Pressable onPress={onPress} hitSlop={10}>
-      <Text style={{ color: color ?? t.accent, fontSize: 16, fontWeight: bold ? '700' : '500' }}>{title}</Text>
+      <Text narrow style={{ color: color ?? t.text, fontSize: 15, fontWeight: bold ? '800' : '600', letterSpacing: 0.8 }}>{title.toUpperCase()}</Text>
     </Pressable>
   );
 }
@@ -194,14 +201,14 @@ export function Empty({ title, text }: { title: string; text?: string }) {
   const t = useTheme();
   return (
     <View style={styles.empty}>
-      <Text style={[styles.emptyTitle, { color: t.text }]}>{title}</Text>
+      <Text narrow style={[styles.emptyTitle, { color: t.text }]}>{title.toUpperCase()}</Text>
       {text ? <Text style={[styles.emptyText, { color: t.muted }]}>{text}</Text> : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 4, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginHorizontal: 16, marginBottom: 16 },
+  card: { borderRadius: 2, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginHorizontal: 16, marginBottom: 16 },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginHorizontal: 20, marginTop: 8, marginBottom: 6 },
   section: { fontSize: 13, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
   // Wraps: when the right-hand control doesn't fit beside the title (small phones, large text),
@@ -215,11 +222,11 @@ const styles = StyleSheet.create({
   chevron: { fontSize: 22, marginLeft: 2 },
   tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 4, borderBottomWidth: 2.5, marginBottom: -StyleSheet.hairlineWidth },
-  seg: { flexDirection: 'row', borderRadius: 4, padding: 3 },
+  seg: { flexDirection: 'row', borderRadius: 2, padding: 3 },
   segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 4, borderRadius: 2 },
   segText: { fontSize: 14 },
-  button: { borderRadius: 4, paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center' },
-  buttonText: { fontSize: 16, fontWeight: '700' },
+  button: { borderRadius: 2, borderWidth: 1.5, paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center' },
+  buttonText: { fontSize: 17, fontWeight: '700', letterSpacing: 1 },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   stepBtn: { width: 36, height: 36, borderRadius: 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 22, fontWeight: '600', marginTop: -2 },
@@ -229,7 +236,7 @@ const styles = StyleSheet.create({
   fieldInput: { fontSize: 17, paddingVertical: 2 },
   sheetHeader: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12 },
   sheetSide: { width: 80 },
-  sheetTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700' },
+  sheetTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '700', letterSpacing: 1 },
   empty: { alignItems: 'center', justifyContent: 'center', padding: 32, gap: 8 },
   emptyTitle: { fontSize: 18, fontWeight: '700' },
   emptyText: { fontSize: 14, textAlign: 'center' },

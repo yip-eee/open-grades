@@ -16,20 +16,21 @@ const RecentWidget = (props: RecentWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
   const accent = (dark && props.accentDark) || props.accent;
-  const bg = dark ? '#16181D' : '#FFFFFF';
-  const muted = dark ? '#9CA3AF' : '#6B7280';
+  const bg = dark ? '#0E0E0C' : '#F2F0EB';
+  const ink = dark ? '#F2F0EB' : '#111111';
+  const muted = dark ? '#A8A49A' : '#55524C';
   const family = env.widgetFamily ?? 'systemMedium';
   const items = (props.items || []).slice(0, family === 'systemLarge' ? 7 : 3);
 
   return (
     <VStack alignment="leading" spacing={7} modifiers={[containerBackground(bg, 'widget'), widgetURL('opengrades://')]}>
-      <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(accent)]}>RECENTLY GRADED</Text>
+      <Text modifiers={[font({ textStyle: 'caption', weight: 'heavy' }), foregroundStyle(ink)]}>RECENTLY GRADED</Text>
       {items.length === 0 ? <Text modifiers={[font({ textStyle: 'footnote' }), foregroundStyle(muted)]}>{props.empty}</Text> : null}
       {items.map((it) => (
         // Each row opens its class (medium and large widgets allow a link per row).
         <Link key={it.id} destination={it.url}>
           <HStack spacing={8}>
-            <Image systemName="circle.fill" size={7} color={it.color} />
+            <Image systemName="square.fill" size={7} color={it.color} />
             <VStack alignment="leading" spacing={0}>
               <Text modifiers={[font({ textStyle: 'subheadline' }), lineLimit(1)]}>{it.name}</Text>
               <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle(muted), lineLimit(1)]}>
@@ -38,7 +39,7 @@ const RecentWidget = (props: RecentWidgetProps, env: WidgetEnvironment) => {
             </VStack>
             <Spacer />
             <VStack alignment="trailing" spacing={0}>
-              <Text modifiers={[font({ textStyle: 'subheadline', weight: 'semibold', design: 'rounded' }), monospacedDigit(), privacySensitive()]}>{it.percent}</Text>
+              <Text modifiers={[font({ textStyle: 'subheadline', weight: 'semibold' }), monospacedDigit(), privacySensitive()]}>{it.percent}</Text>
               <Text modifiers={[font({ textStyle: 'caption2' }), monospacedDigit(), foregroundStyle(muted), privacySensitive()]}>{it.score}</Text>
             </VStack>
           </HStack>

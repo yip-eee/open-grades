@@ -20,8 +20,9 @@ const GpaWidget = (props: GpaWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
   const accent = (dark && props.accentDark) || props.accent;
-  const bg = dark ? '#16181D' : '#FFFFFF';
-  const muted = dark ? '#9CA3AF' : '#6B7280';
+  const bg = dark ? '#0E0E0C' : '#F2F0EB';
+  const ink = dark ? '#F2F0EB' : '#111111';
+  const muted = dark ? '#A8A49A' : '#55524C';
   const family = env.widgetFamily ?? 'systemSmall';
   const url = 'opengrades://gpa';
 
@@ -36,7 +37,7 @@ const GpaWidget = (props: GpaWidgetProps, env: WidgetEnvironment) => {
           {null}
         </Gauge>
         <VStack spacing={0}>
-          <Text modifiers={[font({ size: 15, weight: 'semibold', design: 'rounded' }), monospacedDigit(), lineLimit(1), minimumScaleFactor(0.6), privacySensitive()]}>
+          <Text modifiers={[font({ size: 15, weight: 'semibold' }), monospacedDigit(), lineLimit(1), minimumScaleFactor(0.6), privacySensitive()]}>
             {props.primary}
           </Text>
           <Text modifiers={[font({ size: 9, weight: 'medium' })]}>GPA</Text>
@@ -45,7 +46,7 @@ const GpaWidget = (props: GpaWidgetProps, env: WidgetEnvironment) => {
     );
   }
   if (family === 'accessoryRectangular') {
-    const value = [font({ size: 22, weight: 'semibold', design: 'rounded' }), monospacedDigit(), lineLimit(1), minimumScaleFactor(0.6), privacySensitive()];
+    const value = [font({ size: 22, weight: 'semibold' }), monospacedDigit(), lineLimit(1), minimumScaleFactor(0.6), privacySensitive()];
     const label = [font({ textStyle: 'caption2' }), lineLimit(1), minimumScaleFactor(0.7)];
     const column = frame({ maxWidth: 10000, alignment: 'leading' });
     return (
@@ -67,9 +68,9 @@ const GpaWidget = (props: GpaWidgetProps, env: WidgetEnvironment) => {
 
   return (
     <VStack alignment="leading" spacing={4} modifiers={[containerBackground(bg, 'widget'), widgetURL(url)]}>
-      <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(accent)]}>GPA</Text>
+      <Text modifiers={[font({ textStyle: 'caption', weight: 'heavy' }), foregroundStyle(ink)]}>GPA</Text>
       <Spacer />
-      <Text modifiers={[font({ size: 40, weight: 'bold', design: 'rounded' }), monospacedDigit(), lineLimit(1), minimumScaleFactor(0.5), privacySensitive()]}>
+      <Text modifiers={[font({ size: 40, weight: 'bold' }), monospacedDigit(), lineLimit(1), minimumScaleFactor(0.5), privacySensitive()]}>
         {props.primary}
       </Text>
       <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(muted)]}>{props.primaryLabel}</Text>

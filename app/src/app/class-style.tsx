@@ -135,6 +135,6 @@ const styles = StyleSheet.create({
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
   swatch: { width: 40, height: 40, borderRadius: 2 },
   hexRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  hexPreview: { width: 28, height: 28, borderRadius: 4, borderWidth: StyleSheet.hairlineWidth },
+  hexPreview: { width: 28, height: 28, borderRadius: 2, borderWidth: StyleSheet.hairlineWidth },
   hexInput: { flex: 1, fontSize: 16, paddingVertical: 8, fontVariant: ['tabular-nums'] },
 });

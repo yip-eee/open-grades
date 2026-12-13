@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
   swatches: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
   swatch: { width: 36, height: 36, borderRadius: 2 },
   layouts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  layout: { flexBasis: '30%', flexGrow: 1, alignItems: 'center', gap: 6, borderRadius: 4, borderWidth: 2, paddingVertical: 8 },
+  layout: { flexBasis: '30%', flexGrow: 1, alignItems: 'center', gap: 6, borderRadius: 2, borderWidth: 2, paddingVertical: 8 },
   thumb: { width: 54, height: 56, flexWrap: 'wrap', alignContent: 'flex-start' },
   paletteRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   paletteDot: { width: 16, height: 16, borderRadius: 1, borderWidth: 1 },

@@ -40,7 +40,7 @@ export default function GpaScreen() {
     <View style={{ flex: 1, backgroundColor: t.background }}>
       <View style={[styles.hero, { backgroundColor: t.card, paddingTop: Platform.OS === 'web' ? 12 : insets.top + 4, borderColor: t.border }]}>
         <View style={styles.heroTop}>
-          <TextButton title="‹ Back" onPress={() => router.back()} />
+          <TextButton title="Back" onPress={() => router.back()} />
           <Text style={[styles.title, { color: t.text }]}>GPA</Text>
           <View style={{ width: 56 }} />
         </View>

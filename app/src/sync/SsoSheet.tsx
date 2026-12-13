@@ -52,7 +52,7 @@ export function SsoSheet() {
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={() => finish({ kind: 'cancelled' })}>
       <View style={[styles.bar, { paddingTop: Math.max(insets.top, 12) }]}>
         <Pressable onPress={() => finish({ kind: 'cancelled' })} hitSlop={10} accessibilityRole="button">
-          <Text style={styles.cancel}>Cancel</Text>
+          <Text narrow style={styles.cancel}>CANCEL</Text>
         </Pressable>
       </View>
       <View style={{ flex: 1 }}>
@@ -111,8 +111,8 @@ export function SsoSheet() {
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: 16, paddingBottom: 10, backgroundColor: '#fff' },
-  cancel: { fontSize: 17, color: '#0a66c2' },
+  bar: { paddingHorizontal: 16, paddingBottom: 10, backgroundColor: '#F2F0EB', borderBottomWidth: 1.5, borderBottomColor: '#111111' },
+  cancel: { fontSize: 15, fontWeight: '700', letterSpacing: 0.8, color: '#111111' },
   cover: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: '#fff' },
   coverText: { fontSize: 16, fontWeight: '600' },
 });

@@ -8,15 +8,16 @@ import type { GradesWidgetProps } from '../model';
 const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
-  const bg = dark ? '#16181D' : '#FFFFFF';
+  const bg = dark ? '#0E0E0C' : '#F2F0EB';
+  const ink = dark ? '#F2F0EB' : '#111111';
   const fg = dark ? '#F4F4F5' : '#18181B';
-  const muted = dark ? '#9CA3AF' : '#6B7280';
+  const muted = dark ? '#A8A49A' : '#55524C';
   const rows = (props.rows || []).slice(0, 12);
 
   return (
     <Column modifiers={[fillMaxSize(), background(bg), cornerRadius(20), paddingAll(14), openURL('opengrades://')]}>
       <Row modifiers={[fillMaxWidth()]}>
-        <Text color={(dark && props.accentDark) || props.accent} style={{ fontSize: 12, fontWeight: 'bold' }}>GRADES</Text>
+        <Text color={ink} style={{ fontSize: 12, fontWeight: 'bold' }}>GRADES</Text>
         <Spacer modifiers={[width(8)]} />
         <Text color={muted} style={{ fontSize: 11 }}>{props.updated}</Text>
       </Row>
@@ -33,9 +34,9 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment) => {
               <Text color={fg} maxLines={1} style={{ fontSize: 14 }}>{r.name}</Text>
               <Spacer modifiers={[width(8)]} />
               <Text color={fg} maxLines={1} style={{ fontSize: 14, fontWeight: 'bold' }}>{r.grade}</Text>
-              {r.trend === 'up' ? <Text color="#16A34A" style={{ fontSize: 12 }}> ▲</Text> : null}
-              {r.trend === 'down' ? <Text color="#DC2626" style={{ fontSize: 12 }}> ▼</Text> : null}
-              {r.missing > 0 ? <Text color="#DC2626" style={{ fontSize: 11 }}>{`  ${r.missing} missing`}</Text> : null}
+              {r.trend === 'up' ? <Text color="#15803D" style={{ fontSize: 12 }}> ▲</Text> : null}
+              {r.trend === 'down' ? <Text color="#C8102E" style={{ fontSize: 12 }}> ▼</Text> : null}
+              {r.missing > 0 ? <Text color="#C8102E" style={{ fontSize: 11 }}>{`  ${r.missing} missing`}</Text> : null}
             </Row>
             <LinearProgressIndicator progress={r.fraction} color={r.color} trackColor={dark ? '#2A2D34' : '#E5E7EB'} modifiers={[fillMaxWidth(), height(3)]} />
             <Spacer modifiers={[height(6)]} />

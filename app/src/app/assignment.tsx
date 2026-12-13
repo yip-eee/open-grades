@@ -28,16 +28,17 @@ export default function AssignmentScreen() {
   if (!a) return null;
 
   const s = scoreText(a);
+  const ink = cls?.ink ?? t.background;
   const impact = assignmentImpact(all, categories, a.id);
   const status = a.excused ? 'Excused' : a.missing ? 'Missing' : a.points == null ? 'Not graded yet' : a.gradingComplete ? 'Graded' : 'Grading in progress';
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
-      <View style={{ paddingTop: Platform.OS === 'android' ? insets.top : 0, backgroundColor: cls?.color }}>
-        <SheetHeader color="#FFFFFF" title={cls?.title} right={<TextButton title="Done" color="#FFFFFF" bold onPress={() => router.back()} />} />
+      <View style={{ paddingTop: Platform.OS === 'android' ? insets.top : 0, backgroundColor: cls?.swatch ?? t.text }}>
+        <SheetHeader color={ink} title={cls?.title} right={<TextButton title="Done" color={ink} bold onPress={() => router.back()} />} />
         <View style={styles.hero}>
-          <Text style={styles.name}>{a.name}</Text>
-          <Text style={styles.score}>
+          <Text narrow style={[styles.name, { color: ink }]}>{a.name}</Text>
+          <Text style={[styles.score, { color: ink }]}>
             {s.pct}
             {s.pts ? <Text style={styles.pts}>   {s.pts}</Text> : null}
           </Text>
@@ -74,7 +75,7 @@ export default function AssignmentScreen() {
         </Card>
         {a.comment ? (
           <Card style={{ padding: 16 }}>
-            <Text style={{ color: t.muted, fontSize: 12, fontWeight: '600', marginBottom: 6 }}>TEACHER COMMENT</Text>
+            <Text narrow style={{ color: t.muted, fontSize: 13, fontWeight: '700', letterSpacing: 1.2, marginBottom: 6 }}>TEACHER COMMENT</Text>
             <Text style={{ color: t.text, fontSize: 16 }}>{a.comment}</Text>
           </Card>
         ) : null}
@@ -85,7 +86,7 @@ export default function AssignmentScreen() {
 
 const styles = StyleSheet.create({
   hero: { paddingHorizontal: 20, paddingBottom: 18, gap: 6 },
-  name: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
-  score: { color: '#FFFFFF', fontSize: 30, fontWeight: '800' },
+  name: { fontSize: 26, fontWeight: '700' },
+  score: { fontSize: 34, fontWeight: '700', fontVariant: ['tabular-nums'] },
   pts: { fontSize: 17, fontWeight: '600' },
 });

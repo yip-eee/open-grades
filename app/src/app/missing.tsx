@@ -20,7 +20,7 @@ export default function MissingScreen() {
       {byClass.map(({ c, items }) => (
         <View key={c.id}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 6 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.swatch }} />
+            <View style={{ width: 10, height: 10, backgroundColor: c.swatch }} />
             <Text style={{ color: t.text, fontWeight: '700', fontSize: 15, flex: 1 }}>{c.title}</Text>
             <Text
               style={{ color: t.accent, fontSize: 13 }}

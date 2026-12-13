@@ -244,8 +244,8 @@ function Upcoming({ today }: { today: Date }) {
       {groups.length === 0 && <Empty title="Nothing due" text="Assignments with a future due date show up here." />}
       {groups.map((g) => (
         <View key={g.title}>
-          <Text style={[styles.groupTitle, { color: t.muted }]}>{g.title.toUpperCase()}</Text>
-          <Card>
+          <Text narrow style={[styles.groupTitle, { color: t.muted }]}>{g.title.toUpperCase()}</Text>
+          <View style={[styles.upList, { borderTopColor: t.text }]}>
             {g.items.map((a, i) => {
               const c = classes.find((x) => x.id === a.classId);
               const due = parseDay(a.dueDate);
@@ -253,15 +253,17 @@ function Upcoming({ today }: { today: Date }) {
                 <Pressable
                   key={a.id}
                   onPress={() => router.push({ pathname: '/class/[id]', params: { id: a.classId } })}
-                  style={[styles.upRow, i < g.items.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }]}
+                  style={[styles.upRow, { borderBottomColor: t.text }]}
                 >
-                  <View style={[styles.bar, { backgroundColor: c?.swatch ?? t.accent }]} />
+                  <View style={[styles.upBadge, { backgroundColor: c?.swatch ?? t.text }]}>
+                    <Text narrow style={{ color: c?.ink ?? t.background, fontSize: 16, fontWeight: '700' }}>{c?.period ?? '·'}</Text>
+                  </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>{a.name}</Text>
-                    <Text style={{ color: t.muted, fontSize: 13 }}>{c?.title ?? ''}</Text>
+                    <Text style={{ color: t.text, fontSize: 16, fontWeight: '700' }}>{a.name}</Text>
+                    <Text narrow style={{ color: t.muted, fontSize: 13, fontWeight: '600', letterSpacing: 0.5 }}>{(c?.title ?? '').toUpperCase()}</Text>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={{ color: t.text, fontSize: 13 }}>{relativeDays(due, today)}</Text>
+                    <Text narrow style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>{relativeDays(due, today).toUpperCase()}</Text>
                     <Text style={{ color: t.muted, fontSize: 13 }}>
                       on {due.toLocaleDateString('en-US', { weekday: 'short' })} {shortDate(due)}
                     </Text>
@@ -269,7 +271,7 @@ function Upcoming({ today }: { today: Date }) {
                 </Pressable>
               );
             })}
-          </Card>
+          </View>
         </View>
       ))}
     </ScrollView>
@@ -278,22 +280,22 @@ function Upcoming({ today }: { today: Date }) {
 
 const styles = StyleSheet.create({
   addText: { fontSize: 14, fontWeight: '700', letterSpacing: 1 },
-  countdown: { marginHorizontal: 16, marginBottom: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingVertical: 8, alignItems: 'center' },
+  countdown: { marginHorizontal: 16, marginBottom: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 2, paddingVertical: 8, alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8 },
-  todayBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 3 },
+  todayBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 2, paddingHorizontal: 10, paddingVertical: 3 },
   month: { fontSize: 22, fontWeight: '800' },
   plus: { fontSize: 26, fontWeight: '600' },
   strip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 10 },
   arrow: { fontSize: 24, paddingHorizontal: 4 },
-  day: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 4 },
+  day: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 2 },
   dow: { fontSize: 10, fontWeight: '700' },
   dateNum: { fontSize: 20, fontWeight: '700', marginVertical: 2 },
   type: { fontSize: 9 },
   dayTitle: { fontSize: 18, fontWeight: '800', marginHorizontal: 20, marginTop: 14, marginBottom: 8 },
   typeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12 },
-  change: { borderRadius: 4, paddingHorizontal: 10, paddingVertical: 4 },
+  change: { borderRadius: 2, paddingHorizontal: 10, paddingVertical: 4 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12, paddingBottom: 12 },
-  choice: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5 },
+  choice: { borderWidth: 1, borderRadius: 2, paddingHorizontal: 10, paddingVertical: 5 },
   classRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, minHeight: 56, paddingVertical: 8, borderTopWidth: 1.5 },
   periodBadge: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   className: { fontSize: 19, fontWeight: '700' },
@@ -302,6 +304,8 @@ const styles = StyleSheet.create({
   none: { textAlign: 'center', padding: 14 },
   bigTitle: { fontSize: 30, fontWeight: '800', marginHorizontal: 20, marginTop: 16, marginBottom: 12 },
   groupTitle: { fontSize: 13, fontWeight: '700', marginHorizontal: 20, marginBottom: 6 },
-  upRow: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: 10 },
+  upRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth },
+  upList: { marginHorizontal: 20, marginBottom: 18, borderTopWidth: 1.5 },
+  upBadge: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
   bar: { width: 4, alignSelf: 'stretch', borderRadius: 2 },
 });

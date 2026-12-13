@@ -153,7 +153,7 @@ function applyAll(assignments: Assignment[], changes: WhatIfChange[]) {
 const styles = StyleSheet.create({
   lead: { textAlign: 'center', marginBottom: 12, fontSize: 14 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12 },
-  chip: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 6 },
+  chip: { borderWidth: 1, borderRadius: 2, paddingHorizontal: 12, paddingVertical: 6 },
   result: { fontSize: 26, fontWeight: '800', textAlign: 'center' },
   caption: { fontSize: 13, textAlign: 'center', marginTop: 4 },
 });

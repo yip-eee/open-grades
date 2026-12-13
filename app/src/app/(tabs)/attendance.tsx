@@ -46,22 +46,22 @@ export default function AttendanceScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
-      <View style={[styles.cal, { backgroundColor: t.card, paddingTop: insets.top + 8, borderColor: t.border }]}>
+      <View style={[styles.cal, { backgroundColor: t.background, paddingTop: insets.top + 8, borderColor: t.border }]}>
         <View style={READABLE}>
         <View style={styles.head}>
-          <Text style={[styles.title, { color: t.text }]}>{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</Text>
+          <Text narrow style={[styles.title, { color: t.text }]}>{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }).toUpperCase()}</Text>
           <View style={{ flexDirection: 'row', gap: 22 }}>
             <Pressable hitSlop={10} onPress={() => { setPicked(null); setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1)); }}>
               <Text style={[styles.nav, { color: t.text }]}>‹</Text>
             </Pressable>
             <Pressable hitSlop={10} disabled={isFutureMonth} onPress={() => { setPicked(null); setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1)); }}>
-              <Text style={[styles.nav, { color: isFutureMonth ? t.muted : t.accent }]}>›</Text>
+              <Text style={[styles.nav, { color: isFutureMonth ? t.muted : t.text }]}>›</Text>
             </Pressable>
           </View>
         </View>
         <View style={styles.grid}>
           {DOW.map((d) => (
-            <Text key={d} style={[styles.dow, { color: t.muted }]}>{d}</Text>
+            <Text narrow key={d} style={[styles.dow, { color: t.muted }]}>{d}</Text>
           ))}
           {cells.map((n, i) => {
             if (n < 1 || n > days) return <View key={i} style={styles.cell} />;
@@ -99,8 +99,8 @@ export default function AttendanceScreen() {
               ['Tardies', totals.periodsTardy ?? '—'],
             ].map(([label, value]) => (
               <View key={String(label)} style={{ alignItems: 'center' }}>
-                <Text style={{ color: t.text, fontSize: 18, fontWeight: '800' }}>{value}</Text>
-                <Text style={{ color: t.muted, fontSize: 12 }}>{label}</Text>
+                <Text style={{ color: t.text, fontSize: 22, fontWeight: '700' }}>{value}</Text>
+                <Text narrow style={{ color: t.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.8 }}>{String(label).toUpperCase()}</Text>
               </View>
             ))}
           </Card>
@@ -128,7 +128,7 @@ export default function AttendanceScreen() {
 const styles = StyleSheet.create({
   cal: { paddingBottom: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingBottom: 10 },
-  title: { fontSize: 18, fontWeight: '800' },
+  title: { fontSize: 22, fontWeight: '700' },
   nav: { fontSize: 26, fontWeight: '600' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8 },
   dow: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 11, fontWeight: '700', marginBottom: 4 },

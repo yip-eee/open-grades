@@ -9,15 +9,16 @@ import type { NextClassWidgetProps } from '../model';
 const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
-  const bg = dark ? '#16181D' : '#FFFFFF';
+  const bg = dark ? '#0E0E0C' : '#F2F0EB';
+  const ink = dark ? '#F2F0EB' : '#111111';
   const fg = dark ? '#F4F4F5' : '#18181B';
-  const muted = dark ? '#9CA3AF' : '#6B7280';
+  const muted = dark ? '#A8A49A' : '#55524C';
   const live = props.state === 'class' || props.state === 'passing' || props.state === 'before';
   const later = (props.upcoming || []).slice(0, 5);
 
   return (
     <Column modifiers={[fillMaxSize(), background(bg), cornerRadius(20), paddingAll(14), openURL(props.url)]}>
-      <Text color={(dark && props.accentDark) || props.accent} style={{ fontSize: 12, fontWeight: 'bold' }}>{live ? props.headline.toUpperCase() : 'SCHEDULE'}</Text>
+      <Text color={ink} style={{ fontSize: 12, fontWeight: 'bold' }}>{live ? props.headline.toUpperCase() : 'SCHEDULE'}</Text>
       <Spacer modifiers={[height(4)]} />
       <Text color={fg} maxLines={2} style={{ fontSize: 18, fontWeight: 'bold' }}>{live ? props.title : props.headline}</Text>
       {live ? (

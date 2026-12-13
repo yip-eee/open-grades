@@ -21,8 +21,9 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
   'widget';
   const dark = env.colorScheme === 'dark';
   const accent = (dark && props.accentDark) || props.accent;
-  const bg = dark ? '#16181D' : '#FFFFFF';
-  const muted = dark ? '#9CA3AF' : '#6B7280';
+  const bg = dark ? '#0E0E0C' : '#F2F0EB';
+  const ink = dark ? '#F2F0EB' : '#111111';
+  const muted = dark ? '#A8A49A' : '#55524C';
   const family = env.widgetFamily ?? 'systemSmall';
   const live = props.state === 'class' || props.state === 'passing' || props.state === 'before';
   const range = live ? { lower: new Date(props.startMs), upper: new Date(props.endMs) } : undefined;
@@ -50,7 +51,7 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
             <Text
               timerInterval={range}
               countsDown
-              modifiers={[font({ size: 14, weight: 'semibold', design: 'rounded' }), monospacedDigit(), multilineTextAlignment('center'), frame({ maxWidth: 50 })]}>
+              modifiers={[font({ size: 14, weight: 'semibold' }), monospacedDigit(), multilineTextAlignment('center'), frame({ maxWidth: 50 })]}>
               {''}
             </Text>
           </VStack>
@@ -84,7 +85,7 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
         alignment="leading"
         spacing={6}
         modifiers={[frame({ maxWidth: 10000, maxHeight: 10000, alignment: 'topLeading' }), containerBackground(bg, 'widget'), widgetURL(props.url)]}>
-        <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(accent)]}>SCHEDULE</Text>
+        <Text modifiers={[font({ textStyle: 'caption', weight: 'heavy' }), foregroundStyle(ink)]}>SCHEDULE</Text>
         <Spacer />
         <Image systemName={props.state === 'done' ? 'checkmark.circle.fill' : 'moon.zzz.fill'} size={26} color={accent} />
         <Text modifiers={[font({ textStyle: 'headline' })]}>{props.headline}</Text>
@@ -94,7 +95,7 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
 
   const header = (
     <HStack>
-      <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(accent)]}>{props.headline.toUpperCase()}</Text>
+      <Text modifiers={[font({ textStyle: 'caption', weight: 'heavy' }), foregroundStyle(ink)]}>{props.headline.toUpperCase()}</Text>
       <Spacer />
       {props.period ? <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle(muted)]}>{`Period ${props.period}`}</Text> : null}
     </HStack>
@@ -103,7 +104,7 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
     <VStack alignment="leading" spacing={3}>
       <Text modifiers={[font({ textStyle: 'headline' }), lineLimit(2)]}>{props.title}</Text>
       {props.room ? <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(muted)]}>{`Room ${props.room}`}</Text> : null}
-      <Text timerInterval={range} countsDown modifiers={[font({ size: 26, weight: 'semibold', design: 'rounded' }), monospacedDigit(), foregroundStyle(accent)]}>
+      <Text timerInterval={range} countsDown modifiers={[font({ size: 26, weight: 'semibold' }), monospacedDigit(), foregroundStyle(accent)]}>
         {''}
       </Text>
       <ProgressView timerInterval={range} countsDown modifiers={[tint(accent), labelsHidden()]}>{null}</ProgressView>
@@ -135,7 +136,7 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
         ) : null}
         {upcoming.map((u) => (
           <HStack key={u.id} spacing={6}>
-            <Image systemName="circle.fill" size={6} color={u.color} />
+            <Image systemName="square.fill" size={6} color={u.color} />
             <Text modifiers={[font({ textStyle: 'caption' }), lineLimit(1)]}>{u.title}</Text>
             <Spacer />
             <Text modifiers={[font({ textStyle: 'caption2' }), monospacedDigit(), foregroundStyle(muted)]}>{u.time}</Text>
