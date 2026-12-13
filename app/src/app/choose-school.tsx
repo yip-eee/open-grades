@@ -1,7 +1,7 @@
 // Pick your school district (or paste your portal link), then sign in on that district's portal.
 import { useMemo, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import {
   customDistrict,
   findByBaseUrl,
@@ -19,6 +19,8 @@ import { useTheme } from '@/theme';
 
 export default function ChooseSchoolScreen() {
   const t = useTheme();
+  // Opened from the setup screen (next=back): go back to it after picking, instead of straight to sign-in.
+  const { next } = useLocalSearchParams<{ next?: string }>();
   const [query, setQuery] = useState('');
   const [link, setLink] = useState('');
   const results = useMemo(() => searchDistricts(query, 40), [query]);
@@ -31,7 +33,8 @@ export default function ChooseSchoolScreen() {
     const current = await loadDistrict();
     if (current && current.baseUrl !== normalizePortalUrl(d.baseUrl)) await signOut();
     await saveDistrict(d);
-    router.replace('/sign-in');
+    if (next === 'back' && router.canGoBack()) router.back();
+    else router.replace('/sign-in');
   }
 
   const footer = (
