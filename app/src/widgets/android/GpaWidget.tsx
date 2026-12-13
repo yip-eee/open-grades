@@ -14,12 +14,12 @@ const GpaWidget = (props: GpaWidgetProps, env: WidgetEnvironment) => {
 
   return (
     <Column modifiers={[fillMaxSize(), background(bg), cornerRadius(20), paddingAll(14), openURL('opengrades://gpa')]}>
-      <Text color={props.accent} style={{ fontSize: 12, fontWeight: 'bold' }}>GPA</Text>
+      <Text color={(dark && props.accentDark) || props.accent} style={{ fontSize: 12, fontWeight: 'bold' }}>GPA</Text>
       <Spacer modifiers={[height(6)]} />
       <Row verticalAlignment="center">
         <CircularProgressIndicator
           progress={props.max > 0 ? props.value / props.max : 0}
-          color={props.accent}
+          color={(dark && props.accentDark) || props.accent}
           trackColor={dark ? '#2A2D34' : '#E5E7EB'}
           modifiers={[size(44, 44)]}
         />

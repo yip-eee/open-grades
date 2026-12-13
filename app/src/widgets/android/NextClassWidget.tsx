@@ -17,7 +17,7 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
 
   return (
     <Column modifiers={[fillMaxSize(), background(bg), cornerRadius(20), paddingAll(14), openURL(props.url)]}>
-      <Text color={props.accent} style={{ fontSize: 12, fontWeight: 'bold' }}>{live ? props.headline.toUpperCase() : 'SCHEDULE'}</Text>
+      <Text color={(dark && props.accentDark) || props.accent} style={{ fontSize: 12, fontWeight: 'bold' }}>{live ? props.headline.toUpperCase() : 'SCHEDULE'}</Text>
       <Spacer modifiers={[height(4)]} />
       <Text color={fg} maxLines={2} style={{ fontSize: 18, fontWeight: 'bold' }}>{live ? props.title : props.headline}</Text>
       {live ? (
