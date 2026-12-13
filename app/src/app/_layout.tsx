@@ -7,6 +7,7 @@ import { useSettings } from '@/storage/settings';
 import { useTheme } from '@/theme';
 import { useAutoRefresh } from '@/sync/useAutoRefresh';
 import { PortalSession } from '@/sync/PortalSession';
+import { SsoSheet } from '@/sync/SsoSheet';
 
 export default function RootLayout() {
   const t = useTheme();
@@ -27,9 +28,12 @@ export default function RootLayout() {
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="event-new" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="missing" options={{ title: 'Missing work' }} />
+        <Stack.Screen name="connect" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="setup-alerts" options={{ headerShown: false, gestureEnabled: false }} />
         <Stack.Screen name="choose-school" options={{ title: 'Choose your school', presentation: 'modal' }} />
       </Stack>
       <PortalSession />
+      <SsoSheet />
       <PrivacyLock />
     </>
   );
