@@ -7,7 +7,7 @@ import type { GpaMode } from '@/core/grades';
 import { useSettings } from '@/storage/settings';
 import { useTheme } from '@/theme';
 import { useGpa, type GpaRow } from '@/features/gpa';
-import { Button, Card, ListRow, Segmented, SectionLabel, TextButton, ToggleRow } from '@/components/ui';
+import { Button, Card, ListRow, Segmented, SectionLabel, TextButton, ToggleRow, READABLE } from '@/components/ui';
 
 export default function GpaScreen() {
   const t = useTheme();
@@ -59,7 +59,7 @@ export default function GpaScreen() {
         </Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ paddingTop: 16, paddingBottom: insets.bottom + 32 }}>
+      <ScrollView contentContainerStyle={[READABLE, { paddingTop: 16, paddingBottom: insets.bottom + 32 }]}>
         <Card>
           <ToggleRow title="Include current term" value={settings.includeCurrentTerm} onChange={(v) => setGpa({ includeCurrentTerm: v })} />
           <ListRow

@@ -12,7 +12,7 @@ import { DEMO_BELL_SCHEDULES } from '@/mock/demo';
 import { addDays, dayKey, dayTypeFor, entriesForDay, occursOn, relativeDays, sameDay, schoolDayNumber, timeLabel } from '@/features/planner';
 import { useDisplayClasses } from '@/components/grades/colors';
 import { parseDay, shortDate } from '@/components/class/weeks';
-import { Card, Empty, Segmented } from '@/components/ui';
+import { Card, Empty, READABLE, Segmented } from '@/components/ui';
 import { isClassCountdownRunning, startClassCountdown, stopClassCountdown } from '@/widgets';
 
 const DOW = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
@@ -28,10 +28,18 @@ export default function PlannerScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background, paddingTop: insets.top }}>
+      <View style={[READABLE, { flex: 1 }]}>
       {mode === 'schedule' ? (
         <>
           <View style={styles.header}>
             <Text style={[styles.month, { color: t.text }]}>{MONTHS[selected.getMonth()]}</Text>
+            {/* Jump back after paging through weeks. */}
+            {!sameDay(selected, today) && (
+              <Pressable onPress={() => setSelected(today)} hitSlop={10} accessibilityRole="button" style={[styles.todayBtn, { borderColor: t.border }]}>
+                <Text style={{ color: t.accent, fontWeight: '600' }}>Today</Text>
+              </Pressable>
+            )}
+            <View style={{ flex: 1 }} />
             <Pressable onPress={() => router.push({ pathname: '/event-new', params: { date: dayKey(selected) } })} hitSlop={12} accessibilityLabel="Add event">
               <Text style={[styles.plus, { color: t.accent }]}>＋</Text>
             </Pressable>
@@ -52,6 +60,7 @@ export default function PlannerScreen() {
           { value: 'upcoming', label: 'Upcoming' },
         ]}
       />
+      </View>
     </View>
   );
 }
@@ -95,9 +104,9 @@ function WeekStrip({ start, selected, today, onSelect }: { start: Date; selected
         const type = dayTypeFor(d, overrides);
         return (
           <Pressable key={dayKey(d)} onPress={() => onSelect(d)} style={[styles.day, on && { backgroundColor: t.accent }]}>
-            <Text style={[styles.dow, { color: on ? t.onAccent : t.muted }]}>{DOW[d.getDay()]}</Text>
-            <Text style={[styles.dateNum, { color: on ? t.onAccent : sameDay(d, today) ? t.accent : t.text }]}>{d.getDate()}</Text>
-            <Text style={[styles.type, { color: on ? t.onAccent : t.muted }]} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.dow, { color: on ? t.onAccent : t.muted }]}>{DOW[d.getDay()]}</Text>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.dateNum, { color: on ? t.onAccent : sameDay(d, today) ? t.accent : t.text }]}>{d.getDate()}</Text>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.type, { color: on ? t.onAccent : t.muted }]} numberOfLines={1}>
               {type ? DEMO_BELL_SCHEDULES[type]?.name : '–'}
             </Text>
           </Pressable>
@@ -261,7 +270,8 @@ function Upcoming({ today }: { today: Date }) {
 
 const styles = StyleSheet.create({
   countdown: { marginHorizontal: 16, marginBottom: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 8, alignItems: 'center' },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8 },
+  todayBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
   month: { fontSize: 22, fontWeight: '800' },
   plus: { fontSize: 26, fontWeight: '600' },
   strip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 10 },

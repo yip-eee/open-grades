@@ -9,7 +9,7 @@ import { useTheme } from '@/theme';
 import { useDisplayClass } from '@/components/grades/colors';
 import { scoreText } from '@/components/class/AssignmentRow';
 import { parseDay } from '@/components/class/weeks';
-import { Card, ListRow, SheetHeader, TextButton } from '@/components/ui';
+import { Card, ListRow, SheetHeader, TextButton, READABLE } from '@/components/ui';
 import { mailto, teacherEmail } from '@/features/changes';
 
 const EMPTY: never[] = [];
@@ -42,7 +42,7 @@ export default function AssignmentScreen() {
           </Text>
         </View>
       </View>
-      <ScrollView contentContainerStyle={{ paddingVertical: 16, paddingBottom: insets.bottom + 24 }}>
+      <ScrollView contentContainerStyle={[READABLE, { paddingVertical: 16, paddingBottom: insets.bottom + 24 }]}>
         <Card>
           <ListRow title="Category" right={a.category || '—'} />
           <ListRow title="Status" right={status} />
