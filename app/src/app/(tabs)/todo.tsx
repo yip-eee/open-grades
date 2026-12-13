@@ -17,18 +17,25 @@ export default function TodoScreen() {
   const insets = useSafeAreaInsets();
   const todos = useTodos((s) => s.todos);
   const classes = useDisplayClasses(true);
-  const [draft, setDraft] = useState('');
+  // The field is uncontrolled: with value={…} a late change event from a hardware keyboard could write the
+  // previous item's text back into the field after it was cleared. The text lives in a ref instead.
+  const draft = useRef('');
+  const [hasText, setHasText] = useState(false);
   // Grouped against today's date each time the tab draws (cheap: a sort of a short list).
   const today = new Date();
   const groups = groupTodos(todos, today);
   const open = openCount(todos);
 
   const input = useRef<ComponentRef<typeof TextInput>>(null);
-  // Return can fire before the last keystroke reaches `draft`, so the submit passes the field's own text.
-  const add = (text = draft) => {
+  const onChange = (text: string) => {
+    draft.current = text;
+    setHasText(!!text.trim());
+  };
+  // Return can fire before the last keystroke reaches onChange, so the submit passes the field's own text.
+  const add = (text = draft.current) => {
     if (useTodos.getState().add({ title: text })) {
       input.current?.clear();
-      setDraft('');
+      onChange('');
     }
   };
 
@@ -47,8 +54,7 @@ export default function TodoScreen() {
         <View style={[styles.addRow, { borderColor: t.text }]}>
           <TextInput
             ref={input}
-            value={draft}
-            onChangeText={setDraft}
+            onChangeText={onChange}
             placeholder="Add a to-do"
             placeholderTextColor={t.muted}
             returnKeyType="done"
@@ -57,8 +63,8 @@ export default function TodoScreen() {
             style={[styles.addInput, { color: t.text }]}
             accessibilityLabel="New to-do"
           />
-          <Pressable onPress={() => add()} disabled={!draft.trim()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Add to-do">
-            <Text narrow style={[styles.word, { color: draft.trim() ? t.text : t.muted }]}>ADD</Text>
+          <Pressable onPress={() => add()} disabled={!hasText} hitSlop={10} accessibilityRole="button" accessibilityLabel="Add to-do">
+            <Text narrow style={[styles.word, { color: hasText ? t.text : t.muted }]}>ADD</Text>
           </Pressable>
         </View>
 
