@@ -1,0 +1,126 @@
+# Builds Open Grades for installing outside the App Store.
+#
+#   iOS:     an unsigned .ipa (fake-signed so it carries its App Group
+#            entitlement). SideStore, AltStore, Sideloadly or Feather sign it
+#            for your phone. Built with FREE_SIGNING=1, so it has no push
+#            entitlement (free Apple IDs can't sign push).
+#   Android: a release .apk signed with the standard debug key. Install it
+#            directly.
+#
+# Run it from the Actions tab > Sideload builds > Run workflow. The files land
+# under the run's "Artifacts". See docs/SIDELOADING.md.
+name: Sideload builds
+
+on:
+  workflow_dispatch:
+    inputs:
+      platforms:
+        description: Which builds to make
+        type: choice
+        options: [both, ios, android]
+        default: both
+  pull_request:
+    paths:
+      - .github/workflows/sideload-builds.yml
+      - app/app.config.ts
+      - app/plugins/**
+
+concurrency:
+  group: sideload-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    if: github.event_name == 'pull_request' || inputs.platforms != 'android'
+    runs-on: macos-26
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: app
+    env:
+      CI: '1'
+      FREE_SIGNING: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Generate the iOS project
+        run: npx expo prebuild --platform ios --clean
+      - name: Build (no signing)
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -workspace ios/OpenGrades.xcworkspace \
+            -scheme OpenGrades \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/OpenGrades.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E '^(\*\*|error:|.*: error:)' || true
+          test -d "$RUNNER_TEMP/OpenGrades.xcarchive/Products/Applications/OpenGrades.app" \
+            || { tail -200 "$RUNNER_TEMP/xcodebuild.log"; exit 1; }
+      - name: Package the .ipa
+        run: |
+          APP="$RUNNER_TEMP/OpenGrades.xcarchive/Products/Applications/OpenGrades.app"
+          # Fake-sign with the App Group so re-signing tools register it and
+          # the widgets can read the app's data. Extension first, then the app.
+          for ext in "$APP"/PlugIns/*.appex; do
+            codesign --force --sign - --entitlements ios/ExpoWidgetsTarget/ExpoWidgetsTarget.entitlements "$ext"
+          done
+          codesign --force --sign - --entitlements ios/OpenGrades/OpenGrades.entitlements "$APP"
+          codesign -d --entitlements - "$APP"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry ../OpenGrades-unsigned.ipa Payload)
+          ls -lh "$RUNNER_TEMP/OpenGrades-unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenGrades-ios-unsigned-ipa
+          path: ${{ runner.temp }}/OpenGrades-unsigned.ipa
+          retention-days: 30
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-log
+          path: ${{ runner.temp }}/xcodebuild.log
+
+  android:
+    if: github.event_name == 'pull_request' || inputs.platforms != 'ios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - run: npm ci --no-audit --no-fund
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --clean
+      - name: Build the release .apk
+        working-directory: app/android
+        # arm64 only: every phone from the last several years, and half the build time.
+        run: ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon
+      - run: cp android/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/OpenGrades.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenGrades-android-apk
+          path: ${{ runner.temp }}/OpenGrades.apk
+          retention-days: 30
