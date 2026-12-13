@@ -30,19 +30,28 @@ export default function PlannerScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.background, paddingTop: insets.top }}>
       <View style={[READABLE, { flex: 1 }]}>
+      <Segmented
+        style={{ marginHorizontal: 16, marginTop: 4 }}
+        value={mode}
+        onChange={(v) => setMode(v as 'schedule' | 'upcoming')}
+        options={[
+          { value: 'schedule', label: 'Schedule' },
+          { value: 'upcoming', label: 'Upcoming' },
+        ]}
+      />
       {mode === 'schedule' ? (
         <>
           <View style={styles.header}>
-            <Text style={[styles.month, { color: t.text }]}>{MONTHS[selected.getMonth()]}</Text>
+            <Text narrow style={[styles.month, { color: t.text }]}>{MONTHS[selected.getMonth()].toUpperCase()}</Text>
             {/* Jump back after paging through weeks. */}
             {!sameDay(selected, today) && (
               <Pressable onPress={() => setSelected(today)} hitSlop={10} accessibilityRole="button" style={[styles.todayBtn, { borderColor: t.border }]}>
-                <Text style={{ color: t.accent, fontWeight: '600' }}>Today</Text>
+                <Text narrow style={{ color: t.text, fontWeight: '700', letterSpacing: 0.8 }}>TODAY</Text>
               </Pressable>
             )}
             <View style={{ flex: 1 }} />
             <Pressable onPress={() => router.push({ pathname: '/event-new', params: { date: dayKey(selected) } })} hitSlop={12} accessibilityLabel="Add event">
-              <Text style={[styles.plus, { color: t.accent }]}>＋</Text>
+              <Text narrow style={[styles.addText, { color: t.text }]}>ADD</Text>
             </Pressable>
           </View>
           <WeekStrip start={weekStart} selected={selected} today={today} onSelect={setSelected} />
@@ -52,15 +61,6 @@ export default function PlannerScreen() {
       ) : (
         <Upcoming today={today} />
       )}
-      <Segmented
-        style={{ margin: 12 }}
-        value={mode}
-        onChange={(v) => setMode(v as 'schedule' | 'upcoming')}
-        options={[
-          { value: 'schedule', label: 'Schedule' },
-          { value: 'upcoming', label: 'Upcoming' },
-        ]}
-      />
       </View>
     </View>
   );
@@ -84,10 +84,10 @@ function CountdownButton() {
           setNote(ok ? '' : 'No more classes today, or notifications are off.');
         }
       }}
-      style={[styles.countdown, { borderColor: t.border, backgroundColor: t.card }]}
+      style={[styles.countdown, { borderColor: t.text, backgroundColor: t.text }]}
     >
-      <Text style={{ color: t.accent, fontWeight: '600' }}>{running ? 'Stop class countdown' : 'Start class countdown on Lock Screen'}</Text>
-      {note ? <Text style={{ color: t.muted, fontSize: 12 }}>{note}</Text> : null}
+      <Text narrow style={{ color: t.background, fontWeight: '700', fontSize: 15, letterSpacing: 0.8 }}>{running ? 'STOP CLASS COUNTDOWN' : 'START CLASS COUNTDOWN ON LOCK SCREEN'}</Text>
+      {note ? <Text style={{ color: t.background, opacity: 0.75, fontSize: 12 }}>{note}</Text> : null}
     </Pressable>
   );
 }
@@ -104,10 +104,10 @@ function WeekStrip({ start, selected, today, onSelect }: { start: Date; selected
         const on = sameDay(d, selected);
         const type = dayTypeFor(d, overrides);
         return (
-          <Pressable key={dayKey(d)} onPress={() => onSelect(d)} style={[styles.day, on && { backgroundColor: t.accent }]}>
-            <Text maxFontSizeMultiplier={1.2} style={[styles.dow, { color: on ? t.onAccent : t.muted }]}>{DOW[d.getDay()]}</Text>
-            <Text maxFontSizeMultiplier={1.2} style={[styles.dateNum, { color: on ? t.onAccent : sameDay(d, today) ? t.accent : t.text }]}>{d.getDate()}</Text>
-            <Text maxFontSizeMultiplier={1.2} style={[styles.type, { color: on ? t.onAccent : t.muted }]} numberOfLines={1}>
+          <Pressable key={dayKey(d)} onPress={() => onSelect(d)} style={[styles.day, on && { backgroundColor: t.text }]}>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.dow, { color: on ? t.background : t.muted }]}>{DOW[d.getDay()]}</Text>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.dateNum, { color: on ? t.background : sameDay(d, today) ? t.accent : t.text }]}>{d.getDate()}</Text>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.type, { color: on ? t.background : t.muted }]} numberOfLines={1}>
               {type ? DEMO_BELL_SCHEDULES[type]?.name : '–'}
             </Text>
           </Pressable>
@@ -138,9 +138,9 @@ function DayList({ from, today }: { from: Date; today: Date }) {
         const label = `${sameDay(d, today) ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'long' })}, ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
         return (
           <View key={key} style={{ marginBottom: 8 }}>
-            <Text style={[styles.dayTitle, { color: t.text }]}>
-              {label}
-              {n != null && n <= schoolDays ? <Text style={{ color: t.muted }}>{`  ·  Day ${n}/${schoolDays}`}</Text> : null}
+            <Text narrow style={[styles.dayTitle, { color: t.text }]}>
+              {label.toUpperCase()}
+              {n != null && n <= schoolDays ? <Text style={{ color: t.muted }}>{`  ·  DAY ${n}/${schoolDays}`}</Text> : null}
             </Text>
 
             {type !== null || dayTypes[key] ? (
@@ -240,7 +240,7 @@ function Upcoming({ today }: { today: Date }) {
 
   return (
     <ScrollView style={{ flex: 1 }}>
-      <Text style={[styles.bigTitle, { color: t.text }]}>Upcoming</Text>
+      <Text narrow style={[styles.bigTitle, { color: t.text }]}>UPCOMING</Text>
       {groups.length === 0 && <Empty title="Nothing due" text="Assignments with a future due date show up here." />}
       {groups.map((g) => (
         <View key={g.title}>
@@ -277,6 +277,7 @@ function Upcoming({ today }: { today: Date }) {
 }
 
 const styles = StyleSheet.create({
+  addText: { fontSize: 14, fontWeight: '700', letterSpacing: 1 },
   countdown: { marginHorizontal: 16, marginBottom: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingVertical: 8, alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8 },
   todayBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 3 },

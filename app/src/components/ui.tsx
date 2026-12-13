@@ -67,7 +67,7 @@ export function ListRow({
 
 export function ToggleRow({ title, subtitle, value, onChange, last }: { title: string; subtitle?: string; value: boolean; onChange(v: boolean): void; last?: boolean }) {
   const t = useTheme();
-  return <ListRow title={title} subtitle={subtitle} last={last} right={<Switch value={value} onValueChange={onChange} trackColor={{ true: t.accent, false: t.border }} thumbColor="#FFFFFF" ios_backgroundColor={t.border} />} />;
+  return <ListRow title={title} subtitle={subtitle} last={last} right={<Switch value={value} onValueChange={onChange} trackColor={{ true: t.text, false: t.border }} thumbColor={value ? t.background : '#FFFFFF'} ios_backgroundColor={t.border} {...({ activeThumbColor: t.background } as object)} />} />;
 }
 
 export function Segmented<T extends string>({
@@ -84,7 +84,30 @@ export function Segmented<T extends string>({
   tint?: { bg: string; active: string; text: string; activeText: string };
 }) {
   const t = useTheme();
-  const c = tint ?? { bg: t.elevated, active: t.card, text: t.muted, activeText: t.text };
+  // Plain: tabs with an underline under the picked one. Tinted (on a class colour): a filled tray.
+  if (!tint) {
+    return (
+      <View style={[styles.tabs, { borderBottomColor: t.border }, style]}>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => onChange(o.value)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              style={[styles.tab, { borderBottomColor: on ? t.text : 'transparent' }]}
+            >
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.segText, { color: on ? t.text : t.muted }, on && { fontWeight: '700' }]}>
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
+  const c = tint;
   return (
     <View style={[styles.seg, { backgroundColor: c.bg }, style]}>
       {options.map((o) => {
@@ -93,11 +116,10 @@ export function Segmented<T extends string>({
           <Pressable
             key={o.value}
             onPress={() => onChange(o.value)}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             style={[styles.segItem, on && { backgroundColor: c.active }]}
           >
-            {/* One line, shrinking a little if needed, so a long label never makes one segment taller than the rest. */}
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.segText, { color: on ? c.activeText : c.text }, on && { fontWeight: '700' }]}>
               {o.label}
             </Text>
@@ -191,13 +213,15 @@ const styles = StyleSheet.create({
   rowSub: { fontSize: 13, marginTop: 2 },
   rowRight: { fontSize: 15 },
   chevron: { fontSize: 22, marginLeft: 2 },
+  tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 4, borderBottomWidth: 2.5, marginBottom: -StyleSheet.hairlineWidth },
   seg: { flexDirection: 'row', borderRadius: 4, padding: 3 },
   segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 4, borderRadius: 2 },
   segText: { fontSize: 14 },
   button: { borderRadius: 4, paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center' },
   buttonText: { fontSize: 16, fontWeight: '700' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  stepBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: { width: 36, height: 36, borderRadius: 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 22, fontWeight: '600', marginTop: -2 },
   stepValue: { fontSize: 20, fontWeight: '700', minWidth: 44, textAlign: 'center' },
   field: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },

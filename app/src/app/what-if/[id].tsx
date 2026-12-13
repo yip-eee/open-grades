@@ -72,8 +72,8 @@ export default function MockAssignmentScreen() {
           <Field label="Name" value={name} onChangeText={setName} />
           <View style={styles.chips}>
             {catNames.map((c) => (
-              <Pressable key={c} onPress={() => setCategory(c)} style={[styles.chip, { borderColor: t.border }, category === c && { backgroundColor: t.accent, borderColor: t.accent }]}>
-                <Text style={{ color: category === c ? t.onAccent : t.text, fontSize: 14 }}>{c}</Text>
+              <Pressable key={c} onPress={() => setCategory(c)} style={[styles.chip, { borderColor: t.border }, category === c && { backgroundColor: t.text, borderColor: t.text }]}>
+                <Text style={{ color: category === c ? t.background : t.text, fontSize: 14 }}>{c}</Text>
               </Pressable>
             ))}
           </View>
@@ -96,8 +96,8 @@ export default function MockAssignmentScreen() {
         <SectionLabel>What do I need?</SectionLabel>
         <View style={[styles.chips, { marginHorizontal: 12 }]}>
           {targets.map((l) => (
-            <Pressable key={l.letter} onPress={() => setTarget(l.cutoff)} style={[styles.chip, { borderColor: t.border }, target === l.cutoff && { backgroundColor: t.accent, borderColor: t.accent }]}>
-              <Text style={{ color: target === l.cutoff ? t.onAccent : t.text, fontSize: 14 }}>
+            <Pressable key={l.letter} onPress={() => setTarget(l.cutoff)} style={[styles.chip, { borderColor: t.border }, target === l.cutoff && { backgroundColor: t.text, borderColor: t.text }]}>
+              <Text style={{ color: target === l.cutoff ? t.background : t.text, fontSize: 14 }}>
                 {l.letter} ({l.cutoff}%)
               </Text>
             </Pressable>

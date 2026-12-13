@@ -141,7 +141,7 @@ export default function ConnectScreen() {
           </>
         )}
         {district?.ssoOnly && (
-          <Text style={[styles.note, { color: t.muted, marginBottom: 12 }]}>{district.name} uses Google sign-in. Enter your school email, then tap Sign in with Google.</Text>
+          <Text style={[styles.note, { color: t.muted, marginBottom: 12 }]}>{district.name} uses Google sign-in. Enter your school email, then tap Continue with Google.</Text>
         )}
         <Pressable
           onPress={google}
@@ -149,8 +149,8 @@ export default function ConnectScreen() {
           accessibilityRole="button"
           style={({ pressed }) => [styles.google, { backgroundColor: t.card, borderColor: t.border, opacity: !district || busy ? 0.5 : pressed ? 0.7 : 1 }]}
         >
-          {busy === 'google' ? <ActivityIndicator /> : <Text style={styles.gMark}>G</Text>}
-          <Text style={[styles.googleText, { color: t.text }]}>Sign in with Google</Text>
+          {busy === 'google' && <ActivityIndicator />}
+          <Text style={[styles.googleText, { color: t.text }]}>Continue with Google</Text>
         </Pressable>
         {!district && <Text style={[styles.note, { color: t.muted, marginTop: 10 }]}>Pick your school first.</Text>}
         {error && (
@@ -185,8 +185,8 @@ function Step({ n, title }: { n: number; title: string }) {
   const t = useTheme();
   return (
     <View style={styles.step}>
-      <View style={[styles.badge, { backgroundColor: t.accent }]}>
-        <Text style={{ color: t.onAccent, fontWeight: '700', fontSize: 13 }}>{n}</Text>
+      <View style={[styles.badge, { backgroundColor: t.text }]}>
+        <Text narrow style={{ color: t.background, fontWeight: '700', fontSize: 16 }}>{n}</Text>
       </View>
       <Text style={[styles.stepTitle, { color: t.text }]}>{title}</Text>
     </View>
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '800' },
   lead: { fontSize: 15, marginTop: 6 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 28, marginBottom: 10 },
-  badge: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  badge: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
   stepTitle: { fontSize: 17, fontWeight: '700' },
   picker: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingHorizontal: 14, paddingVertical: 14, gap: 8 },
   pickerText: { fontSize: 16, flex: 1 },
@@ -218,7 +218,6 @@ const styles = StyleSheet.create({
   inputSolo: { borderRadius: 4, marginBottom: 12 },
   inputBottom: { borderBottomLeftRadius: 12, borderBottomRightRadius: 12, borderTopWidth: 0 },
   google: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingVertical: 13 },
-  gMark: { fontSize: 18, fontWeight: '800', color: '#4285F4' },
   googleText: { fontSize: 16, fontWeight: '600' },
   error: { fontSize: 14, lineHeight: 20, marginTop: 12, textAlign: 'center' },
   or: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 16 },

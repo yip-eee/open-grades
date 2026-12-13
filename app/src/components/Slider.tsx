@@ -55,12 +55,12 @@ export function Slider({
       }}
       style={{ height: 32, justifyContent: 'center' }}
     >
-      <View pointerEvents="none" style={{ height: 4, borderRadius: 2, backgroundColor: track }}>
-        <View style={{ width: pos, height: 4, borderRadius: 2, backgroundColor: color }} />
+      <View pointerEvents="none" style={{ height: 4, backgroundColor: track }}>
+        <View style={{ width: pos, height: 4, backgroundColor: color }} />
       </View>
       <View
         pointerEvents="none"
-        style={{ position: 'absolute', left: pos - 11, width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: color }}
+        style={{ position: 'absolute', left: pos - 5, width: 10, height: 26, borderRadius: 1, backgroundColor: color }}
       />
     </View>
   );

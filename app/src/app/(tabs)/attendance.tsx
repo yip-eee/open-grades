@@ -52,7 +52,7 @@ export default function AttendanceScreen() {
           <Text style={[styles.title, { color: t.text }]}>{month.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</Text>
           <View style={{ flexDirection: 'row', gap: 22 }}>
             <Pressable hitSlop={10} onPress={() => { setPicked(null); setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1)); }}>
-              <Text style={[styles.nav, { color: t.accent }]}>‹</Text>
+              <Text style={[styles.nav, { color: t.text }]}>‹</Text>
             </Pressable>
             <Pressable hitSlop={10} disabled={isFutureMonth} onPress={() => { setPicked(null); setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1)); }}>
               <Text style={[styles.nav, { color: isFutureMonth ? t.muted : t.accent }]}>›</Text>
@@ -72,8 +72,8 @@ export default function AttendanceScreen() {
             const future = d > today;
             return (
               <Pressable key={i} style={styles.cell} onPress={() => setPicked(picked === key ? null : key)}>
-                <View style={[styles.num, kind && { backgroundColor: colors[kind] }, isToday && !kind && { backgroundColor: t.accent }, picked === key && { borderWidth: 2, borderColor: t.text }]}>
-                  <Text style={{ color: kind || isToday ? '#FFFFFF' : future ? t.muted : t.text, fontSize: 16, opacity: future ? 0.5 : 1 }}>{n}</Text>
+                <View style={[styles.num, kind && { backgroundColor: colors[kind] }, isToday && !kind && { borderWidth: 2, borderColor: t.text }, picked === key && { borderWidth: 2, borderColor: t.text }]}>
+                  <Text style={{ color: kind ? '#FFFFFF' : future ? t.muted : t.text, fontSize: 16, fontWeight: isToday ? '800' : '400', opacity: future ? 0.5 : 1 }}>{n}</Text>
                 </View>
               </Pressable>
             );
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 8 },
   dow: { width: `${100 / 7}%`, textAlign: 'center', fontSize: 11, fontWeight: '700', marginBottom: 4 },
   cell: { width: `${100 / 7}%`, height: 46, alignItems: 'center', justifyContent: 'center' },
-  num: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  num: { width: 36, height: 36, borderRadius: 2, alignItems: 'center', justifyContent: 'center' },
   legend: { flexDirection: 'row', justifyContent: 'center', gap: 16, marginTop: 6 },
-  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendDot: { width: 8, height: 8 },
 });

@@ -46,6 +46,9 @@ export default function GradesScreen() {
   const missing = useMissing();
   const scale = useMemo(() => buildScale(gpaSettings), [gpaSettings]);
   const [selected, setSelected] = useState<string | null>(null);
+  // Only a pull-to-refresh shows the spinner; background syncs must not push the list down mid-tap.
+  const [pulling, setPulling] = useState(false);
+  useEffect(() => { if (status !== 'syncing') setPulling(false); }, [status]);
   const [tab, setTab] = useState<Tab>('colors');
 
   const term = termId && termIds.includes(termId) ? termId : termIds[termIds.length - 1];
@@ -106,23 +109,23 @@ export default function GradesScreen() {
           <Text narrow style={[styles.ttDate, { color: t.text }]}>{todayLabel(firstDay, schoolDays)}</Text>
           <View style={{ flexDirection: 'row' }}>
             <Pressable onPress={() => refresh('pull')} style={styles.ttIconBtn} accessibilityLabel="Refresh grades">
-              <Text style={[styles.icon, { color: t.text }]}>{status === 'syncing' ? '…' : '↻'}</Text>
+              <Text narrow style={[styles.act, { color: t.text }]}>{status === 'syncing' ? 'SYNCING' : 'SYNC'}</Text>
             </Pressable>
             <Pressable onPress={() => router.push('/settings')} style={styles.ttIconBtn} accessibilityLabel="Settings">
-              <Text style={[styles.icon, { color: t.text }]}>⚙︎</Text>
+              <Text narrow style={[styles.act, { color: t.text }]}>SETTINGS</Text>
             </Pressable>
           </View>
         </View>
       ) : (
       <View style={[styles.topBar, { paddingTop: insets.top + 8, backgroundColor: barColor }]}>
         <Pressable onPress={() => router.push('/settings')} hitSlop={12} accessibilityLabel="Settings">
-          <Text style={[styles.icon, { color: barInk }]}>⚙︎</Text>
+          <Text narrow style={[styles.act, { color: barInk }]}>SETTINGS</Text>
         </Pressable>
         <Pressable style={[styles.gpaPill, { borderColor: bold ? barInk : t.accent }]} onPress={() => router.push('/gpa')} accessibilityRole="button">
           <Text style={[styles.gpaText, { color: bold ? barInk : t.text }]}>Term GPA: {termGpa == null ? '—' : termGpa.toFixed(2)}  ›</Text>
         </Pressable>
         <Pressable onPress={() => refresh('pull')} hitSlop={12} accessibilityLabel="Refresh grades">
-          <Text style={[styles.icon, { color: barInk }]}>{status === 'syncing' ? '…' : '↻'}</Text>
+          <Text narrow style={[styles.act, { color: barInk }]}>{status === 'syncing' ? 'SYNCING' : 'SYNC'}</Text>
         </Pressable>
       </View>
       )}
@@ -171,7 +174,7 @@ export default function GradesScreen() {
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1 }}
-        refreshControl={<RefreshControl refreshing={status === 'syncing'} onRefresh={() => void refresh('pull')} />}
+        refreshControl={<RefreshControl refreshing={pulling && status === 'syncing'} onRefresh={() => { setPulling(true); void refresh('pull'); }} />}
       >
         {timetable && !customizing && (
           <View style={styles.ttHero}>
@@ -514,6 +517,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
   icon: { fontSize: 22, width: 28, textAlign: 'center' },
+  act: { fontSize: 13, fontWeight: '700', letterSpacing: 1 },
   gpaPill: { borderWidth: 1.5, borderRadius: 4, paddingHorizontal: 14, paddingVertical: 5 },
   gpaText: { fontWeight: '600', fontSize: 15 },
   row: { minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14 },
@@ -526,7 +530,7 @@ const styles = StyleSheet.create({
   letter: { fontSize: 17, fontWeight: '800' },
   ttTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingRight: 8 },
   ttDate: { fontSize: 13, fontWeight: '700', letterSpacing: 1.4 },
-  ttIconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  ttIconBtn: { minWidth: 44, height: 44, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   ttHero: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 16 },
   ttGpa: { fontSize: 88, lineHeight: 92, fontWeight: '800', letterSpacing: -3, fontVariant: ['tabular-nums'] },
   ttGpaLabel: { fontSize: 13, fontWeight: '600', marginTop: 2 },

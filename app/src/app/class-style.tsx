@@ -34,18 +34,20 @@ export default function ClassStyleScreen() {
         <SheetHeader title="Edit class" right={<TextButton title="Done" bold onPress={() => router.back()} />} />
       </View>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
-        {/* Live preview in the dashboard's bold-row style */}
-        <View style={[styles.preview, { backgroundColor: cls.swatch }]} accessibilityLabel={`Preview: ${cls.title}`}>
-          <View style={{ flex: 1, marginRight: 12 }}>
-            <Text style={[styles.previewName, { color: cls.ink }]} numberOfLines={1}>
+        {/* Live preview as a Timetable row */}
+        <View style={[styles.preview, { borderColor: t.text }]} accessibilityLabel={`Preview: ${cls.title}`}>
+          <View style={[styles.badge, { backgroundColor: cls.swatch }]}>
+            <Text narrow style={[styles.badgeText, { color: cls.ink }]}>{cls.period ?? '·'}</Text>
+          </View>
+          <View style={{ flex: 1, marginHorizontal: 12 }}>
+            <Text narrow style={[styles.previewName, { color: t.text }]} numberOfLines={1}>
               {cls.title.toUpperCase()}
             </Text>
-            {cls.title !== cls.name && <Text style={[styles.previewSub, { color: cls.ink }]} numberOfLines={1}>{cls.name}</Text>}
+            {cls.title !== cls.name && <Text style={[styles.previewSub, { color: t.muted }]} numberOfLines={1}>{cls.name}</Text>}
           </View>
-          <View style={{ alignItems: 'flex-end' }}>
-            <Text style={[styles.previewName, { color: cls.ink }]}>{formatPercent(cls.percent, decimals)}</Text>
-            <Text style={[styles.previewName, { color: cls.ink }]}>{cls.letter ?? ''}</Text>
-          </View>
+          <Text style={[styles.previewPct, { color: t.text }]}>
+            {formatPercent(cls.percent, decimals)} <Text style={{ fontSize: 15 }}>{cls.letter ?? ''}</Text>
+          </Text>
         </View>
 
         <SectionLabel>Nickname</SectionLabel>
@@ -122,9 +124,12 @@ export default function ClassStyleScreen() {
 }
 
 const styles = StyleSheet.create({
-  preview: { marginHorizontal: 16, marginTop: 4, marginBottom: 16, borderRadius: 4, minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14 },
-  previewName: { fontSize: 17, fontWeight: '800' },
-  previewSub: { fontSize: 12, marginTop: 2, opacity: 0.88 },
+  preview: { marginHorizontal: 16, marginTop: 4, marginBottom: 16, minHeight: 72, flexDirection: 'row', alignItems: 'center', paddingVertical: 14, borderTopWidth: 1.5, borderBottomWidth: 1.5 },
+  badge: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontSize: 20, fontWeight: '700' },
+  previewName: { fontSize: 22, fontWeight: '700' },
+  previewSub: { fontSize: 12, marginTop: 2 },
+  previewPct: { fontSize: 22, fontWeight: '700' },
   input: { fontSize: 17, paddingHorizontal: 16, paddingVertical: 14 },
   help: { fontSize: 13, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },

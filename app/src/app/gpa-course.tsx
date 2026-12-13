@@ -63,8 +63,8 @@ export default function GpaCourseScreen() {
         <SectionLabel>{isPast ? 'Grade' : `Grade${cls?.letter ? ` (real: ${cls.letter})` : ''}`}</SectionLabel>
         <View style={styles.chips}>
           {lettersByCutoff().map((l) => (
-            <Pressable key={l.letter} onPress={() => set({ letter: l.letter })} style={[styles.chip, { borderColor: t.border }, letter === l.letter && { backgroundColor: t.accent, borderColor: t.accent }]}>
-              <Text style={{ color: letter === l.letter ? t.onAccent : t.text, fontWeight: '600' }}>{l.letter}</Text>
+            <Pressable key={l.letter} onPress={() => set({ letter: l.letter })} style={[styles.chip, { borderColor: t.border }, letter === l.letter && { backgroundColor: t.text, borderColor: t.text }]}>
+              <Text style={{ color: letter === l.letter ? t.background : t.text, fontWeight: '600' }}>{l.letter}</Text>
             </Pressable>
           ))}
         </View>

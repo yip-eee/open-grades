@@ -87,8 +87,8 @@ export default function NewEventScreen() {
             subtitle={
               <View style={styles.chips}>
                 {REPEATS.map((r) => (
-                  <Pressable key={r.value} onPress={() => setRepeat(r.value)} style={[styles.chip, { borderColor: t.border }, repeat === r.value && { backgroundColor: t.accent, borderColor: t.accent }]}>
-                    <Text style={{ color: repeat === r.value ? t.onAccent : t.text, fontSize: 13 }}>{r.label}</Text>
+                  <Pressable key={r.value} onPress={() => setRepeat(r.value)} style={[styles.chip, { borderColor: t.border }, repeat === r.value && { backgroundColor: t.text, borderColor: t.text }]}>
+                    <Text style={{ color: repeat === r.value ? t.background : t.text, fontSize: 13 }}>{r.label}</Text>
                   </Pressable>
                 ))}
               </View>

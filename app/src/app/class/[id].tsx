@@ -121,30 +121,30 @@ export default function ClassScreen() {
     <View style={[styles.screen, { backgroundColor: cls.swatch }]}>
       <View style={{ paddingTop: insets.top + 6 }}>
         <View style={styles.topRow}>
-          <View style={styles.topSide}>
           {calc ? (
             <Pressable hitSlop={10} onPress={() => { setCalc(false); setSelected(null); }}>
-              <Text style={[styles.topText, hi]}>Done</Text>
+              <Text narrow style={[styles.act, hi]}>DONE</Text>
             </Pressable>
           ) : (
-            <Pressable hitSlop={10} onPress={() => setCalc(true)} accessibilityLabel="What-if calculator">
-              <Text style={[styles.topIcon, hi]}>±</Text>
+            <Pressable hitSlop={14} onPress={() => router.back()} accessibilityLabel="Close">
+              <Text narrow style={[styles.act, hi]}>CLOSE</Text>
             </Pressable>
           )}
-          </View>
-          <Pressable hitSlop={14} onPress={() => router.back()} accessibilityLabel="Close">
-            <Text style={[styles.close, hi]}>⌄</Text>
-          </Pressable>
-          <View style={[styles.topSide, { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' }]}>
-            <Pressable hitSlop={10} accessibilityLabel="Edit name and colour" onPress={() => router.push({ pathname: '/class-style', params: { id } })}>
-              <Text style={[styles.topIcon, hi, { fontSize: 20, textAlign: 'center' }]}>✎</Text>
+          <View style={styles.topActions}>
+            {!calc && (
+              <Pressable hitSlop={8} onPress={() => setCalc(true)} accessibilityLabel="What-if calculator">
+                <Text narrow style={[styles.act, hi]}>WHAT-IF</Text>
+              </Pressable>
+            )}
+            <Pressable hitSlop={8} accessibilityLabel="Edit name and colour" onPress={() => router.push({ pathname: '/class-style', params: { id } })}>
+              <Text narrow style={[styles.act, hi]}>EDIT</Text>
             </Pressable>
             <Pressable
-              hitSlop={10}
+              hitSlop={8}
               accessibilityLabel="Email teacher"
               onPress={() => Linking.openURL(mailto(teacherEmail(cls), cls.name, cls.teacher ? `Hi ${cls.teacher},\n\n` : ''))}
             >
-              <Text style={[styles.topIcon, hi, { textAlign: 'right' }]}>✉︎</Text>
+              <Text narrow style={[styles.act, hi]}>EMAIL</Text>
             </Pressable>
           </View>
         </View>
@@ -267,7 +267,8 @@ export default function ClassScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, height: 36 },
-  topSide: { width: 88 },
+  topActions: { flexDirection: 'row', gap: 18, alignItems: 'center' },
+  act: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', letterSpacing: 1 },
   topIcon: { color: '#FFFFFF', fontSize: 24, fontWeight: '700', width: 44 },
   topText: { color: '#FFFFFF', fontSize: 16, fontWeight: '600', width: 44 },
   close: { color: '#FFFFFF', fontSize: 30, lineHeight: 30, marginTop: -10 },

@@ -34,7 +34,7 @@ export default function RootLayout() {
     <>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ ...header, contentStyle: { backgroundColor: t.background } }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Grades' }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="class/[id]" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="class-style" options={{ headerShown: false, presentation: 'modal' }} />

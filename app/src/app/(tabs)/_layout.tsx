@@ -1,32 +1,51 @@
 import { Tabs } from 'expo-router';
-import { Text, type ColorValue } from 'react-native';
+import { Text, View, type ColorValue } from 'react-native';
 import { fontFor } from '@/theme/fonts';
 import { useTheme } from '@/theme';
 import { useAttendance } from '@/features/attendance';
 
-// Simple text glyphs for tab icons, so the app needs no icon font (system font: Archivo has no such symbols).
-const glyph = (g: string) =>
-  function TabIcon({ color }: { color: ColorValue }) {
-    return <Text style={{ color, fontSize: 20 }}>{g}</Text>;
+// Tabs are words only, like a printed timetable's header: the open tab is darker, bolder and underlined.
+function label(title: string, count?: number) {
+  return function TabLabel({ focused, color }: { focused: boolean; color: ColorValue }) {
+    return (
+      <View style={{ alignItems: 'center', paddingTop: 6 }}>
+        <Text
+          style={{
+            color,
+            fontFamily: fontFor(focused ? '800' : '600'),
+            fontSize: 14,
+            textDecorationLine: focused ? 'underline' : 'none',
+            textDecorationColor: color,
+          }}
+        >
+          {title}
+          {count ? <Text style={{ color: '#D0021B', fontFamily: fontFor('800') }}>{`  ${count}`}</Text> : null}
+        </Text>
+      </View>
+    );
   };
+}
 
 export default function TabsLayout() {
   const t = useTheme();
-  // Badge: absences and tardies in the last two weeks.
+  // Absences and tardies in the last two weeks, shown as a count after "Attendance".
   const recent = useAttendance((s) => s.records.filter((r) => r.kind !== 'excused' && Date.now() - new Date(r.date).getTime() < 14 * 86400000).length);
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: t.accent,
+        tabBarActiveTintColor: t.text,
         tabBarInactiveTintColor: t.muted,
-        tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border },
-        tabBarLabelStyle: { fontFamily: fontFor('600'), fontWeight: 'normal' },
+        tabBarStyle: { backgroundColor: t.background, borderTopColor: t.text, borderTopWidth: 1.5 },
+        tabBarIconStyle: { display: 'none' },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Grades', tabBarIcon: glyph('▤') }} />
-      <Tabs.Screen name="planner" options={{ title: 'Planner', tabBarIcon: glyph('◷') }} />
-      <Tabs.Screen name="attendance" options={{ title: 'Attendance', tabBarIcon: glyph('✓'), tabBarBadge: recent || undefined }} />
+      <Tabs.Screen name="index" options={{ title: 'Grades', tabBarLabel: label('Grades') }} />
+      <Tabs.Screen name="planner" options={{ title: 'Planner', tabBarLabel: label('Planner') }} />
+      <Tabs.Screen
+        name="attendance"
+        options={{ title: 'Attendance', tabBarLabel: label('Attendance', recent), tabBarAccessibilityLabel: recent ? `Attendance, ${recent} recent` : 'Attendance' }}
+      />
     </Tabs>
   );
 }
