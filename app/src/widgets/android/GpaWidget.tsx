@@ -7,10 +7,10 @@ import type { GpaWidgetProps } from '../model';
 const GpaWidget = (props: GpaWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
-  const bg = dark ? '#0E0E0C' : '#F2F0EB';
-  const ink = dark ? '#F2F0EB' : '#111111';
+  const bg = dark ? '#0E0E0E' : '#FFFFFF';
+  const ink = dark ? '#F4F4F4' : '#111111';
   const fg = dark ? '#F4F4F5' : '#18181B';
-  const muted = dark ? '#A8A49A' : '#55524C';
+  const muted = dark ? '#A3A3A3' : '#5C5C5C';
   const other = props.primaryLabel === 'Unweighted' ? `Weighted ${props.weighted}` : `Unweighted ${props.unweighted}`;
 
   return (

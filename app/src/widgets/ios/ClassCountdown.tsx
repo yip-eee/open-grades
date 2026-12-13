@@ -37,7 +37,7 @@ const ClassCountdown = (props: CountdownProps, env: LiveActivityEnvironment) => 
       <VStack alignment="leading" spacing={8} modifiers={[padding({ all: 16 }), activityBackgroundTint('#111317')]}>
         <HStack spacing={8}>
           <VStack alignment="leading" spacing={2}>
-            <Text modifiers={[font({ textStyle: 'caption2', weight: 'heavy' }), foregroundStyle('#F2F0EB')]}>{heading}</Text>
+            <Text modifiers={[font({ textStyle: 'caption2', weight: 'heavy' }), foregroundStyle('#F4F4F4')]}>{heading}</Text>
             <Text modifiers={[font({ textStyle: 'headline' }), foregroundStyle('white'), lineLimit(1)]}>{title}</Text>
             <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(muted)]}>{room ? `Room ${room} · ${label}` : label}</Text>
           </VStack>
@@ -89,7 +89,7 @@ const ClassCountdown = (props: CountdownProps, env: LiveActivityEnvironment) => 
     ),
     expandedLeading: (
       <VStack alignment="leading" spacing={2} modifiers={[padding({ leading: 8, top: 2 })]}>
-        <Text modifiers={[font({ textStyle: 'caption2', weight: 'heavy' }), foregroundStyle('#F2F0EB')]}>{heading}</Text>
+        <Text modifiers={[font({ textStyle: 'caption2', weight: 'heavy' }), foregroundStyle('#F4F4F4')]}>{heading}</Text>
         <Text modifiers={[font({ textStyle: 'headline' }), lineLimit(1)]}>{title}</Text>
         {room ? <Text modifiers={[font({ textStyle: 'caption' }), foregroundStyle(muted)]}>{`Room ${room}`}</Text> : null}
       </VStack>

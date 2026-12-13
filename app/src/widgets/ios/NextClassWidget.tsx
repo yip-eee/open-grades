@@ -21,9 +21,9 @@ const NextClassWidget = (props: NextClassWidgetProps, env: WidgetEnvironment) =>
   'widget';
   const dark = env.colorScheme === 'dark';
   const accent = (dark && props.accentDark) || props.accent;
-  const bg = dark ? '#0E0E0C' : '#F2F0EB';
-  const ink = dark ? '#F2F0EB' : '#111111';
-  const muted = dark ? '#A8A49A' : '#55524C';
+  const bg = dark ? '#0E0E0E' : '#FFFFFF';
+  const ink = dark ? '#F4F4F4' : '#111111';
+  const muted = dark ? '#A3A3A3' : '#5C5C5C';
   const family = env.widgetFamily ?? 'systemSmall';
   const live = props.state === 'class' || props.state === 'passing' || props.state === 'before';
   const range = live ? { lower: new Date(props.startMs), upper: new Date(props.endMs) } : undefined;

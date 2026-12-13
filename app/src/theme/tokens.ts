@@ -31,7 +31,7 @@ export interface Palette {
 }
 
 export function makePalette(mode: Exclude<ThemeMode, 'system'>, accent: string): Palette {
-  const bg = mode === 'light' ? '#F2F0EB' : mode === 'black' ? '#000000' : '#0E0E0C';
+  const bg = mode === 'light' ? '#FFFFFF' : mode === 'black' ? '#000000' : '#0E0E0E';
   const a = readableAccent(accent, bg, mode !== 'light');
   const base =
     mode === 'light'
@@ -39,11 +39,11 @@ export function makePalette(mode: Exclude<ThemeMode, 'system'>, accent: string):
       : { accent: a, onAccent: inkOn(a), good: '#4ADE80', warn: '#FBBF24', bad: '#F87171' };
   if (mode === 'light') {
     // Warm paper and near-black ink, not the stock greys.
-    return { ...base, dark: false, background: '#F2F0EB', card: '#FBFAF7', elevated: '#E8E5DE', border: '#D6D2C8', text: '#111111', muted: '#55524C' };
+    return { ...base, dark: false, background: '#FFFFFF', card: '#F5F5F5', elevated: '#EBEBEB', border: '#D9D9D9', text: '#111111', muted: '#5C5C5C' };
   }
   if (mode === 'black') {
-    return { ...base, dark: true, background: '#000000', card: '#121211', elevated: '#1C1C1A', border: '#2C2B28', text: '#F2F0EB', muted: '#A8A49A' };
+    return { ...base, dark: true, background: '#000000', card: '#121212', elevated: '#1C1C1C', border: '#2C2C2C', text: '#F4F4F4', muted: '#A3A3A3' };
   }
-  return { ...base, dark: true, background: '#0E0E0C', card: '#1A1A17', elevated: '#26251F', border: '#3A3833', text: '#F2F0EB', muted: '#A8A49A' };
+  return { ...base, dark: true, background: '#0E0E0E', card: '#1A1A1A', elevated: '#262626', border: '#3A3A3A', text: '#F4F4F4', muted: '#A3A3A3' };
 }
 

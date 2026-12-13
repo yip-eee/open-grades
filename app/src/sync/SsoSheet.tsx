@@ -111,7 +111,7 @@ export function SsoSheet() {
 }
 
 const styles = StyleSheet.create({
-  bar: { paddingHorizontal: 16, paddingBottom: 10, backgroundColor: '#F2F0EB', borderBottomWidth: 1.5, borderBottomColor: '#111111' },
+  bar: { paddingHorizontal: 16, paddingBottom: 10, backgroundColor: '#FFFFFF', borderBottomWidth: 1.5, borderBottomColor: '#111111' },
   cancel: { fontSize: 15, fontWeight: '700', letterSpacing: 0.8, color: '#111111' },
   cover: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: '#fff' },
   coverText: { fontSize: 16, fontWeight: '600' },

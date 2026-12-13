@@ -22,9 +22,9 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
   'widget';
   const dark = env.colorScheme === 'dark';
   const accent = (dark && props.accentDark) || props.accent;
-  const bg = dark ? '#0E0E0C' : '#F2F0EB';
-  const ink = dark ? '#F2F0EB' : '#111111';
-  const muted = dark ? '#A8A49A' : '#55524C';
+  const bg = dark ? '#0E0E0E' : '#FFFFFF';
+  const ink = dark ? '#F4F4F4' : '#111111';
+  const muted = dark ? '#A3A3A3' : '#5C5C5C';
   const family = env.widgetFamily ?? 'systemMedium';
   const focusId = env.configuration && env.configuration.focus ? env.configuration.focus : 'all';
   const rows = props.rows || [];
