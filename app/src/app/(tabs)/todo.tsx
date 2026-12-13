@@ -1,6 +1,6 @@
 // To-do: a plain checklist the student keeps on the phone. Type to add, tap the box to check off,
 // tap the item to set a due date, link a class, add notes or delete it.
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
 import { router } from 'expo-router';
@@ -17,11 +17,12 @@ export default function TodoScreen() {
   const insets = useSafeAreaInsets();
   const todos = useTodos((s) => s.todos);
   const classes = useDisplayClasses(true);
-  // After each add the field is rebuilt (new key) rather than cleared: on iOS with a hardware keyboard,
-  // clearing it from the submit event doesn't stick and the old text joins the next item.
+  // The field is uncontrolled and is cleared just after the submit event, not inside it: on iOS with a
+  // hardware keyboard, a value prop or a clear() during the submit let the old text join the next item,
+  // and rebuilding the field lost whatever was typed while it was swapped.
   const draft = useRef('');
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const [hasText, setHasText] = useState(false);
-  const [added, setAdded] = useState(0);
   // Grouped against today's date each time the tab draws (cheap: a sort of a short list).
   const today = new Date();
   const groups = groupTodos(todos, today);
@@ -35,7 +36,10 @@ export default function TodoScreen() {
   const add = (text = draft.current) => {
     if (useTodos.getState().add({ title: text })) {
       onChange('');
-      setAdded((n) => n + 1);
+      setTimeout(() => {
+        input.current?.clear();
+        onChange('');
+      }, 0);
     }
   };
 
@@ -53,8 +57,7 @@ export default function TodoScreen() {
 
         <View style={[styles.addRow, { borderColor: t.text }]}>
           <TextInput
-            key={added}
-            autoFocus={added > 0}
+            ref={input}
             onChangeText={onChange}
             placeholder="Add a to-do"
             placeholderTextColor={t.muted}
