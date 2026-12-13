@@ -1,20 +1,19 @@
 {
   "name": "open-grades-nudge-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Sends silent wake-up pushes so the app refreshes grades in the background. Stores push tokens only.",
-  "engines": {
-    "node": ">=22.13"
-  },
+  "description": "Cloudflare Worker that sends silent wake-up pushes so the app refreshes grades in the background. Stores push tokens only.",
+  "engines": { "node": ">=22.13" },
   "scripts": {
-    "dev": "node --watch --experimental-strip-types --no-warnings=ExperimentalWarning src/index.ts",
-    "start": "node --experimental-strip-types --no-warnings=ExperimentalWarning src/index.ts",
+    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test test/*.test.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings=ExperimentalWarning --test test/*.test.ts"
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev --test-scheduled"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "wrangler": "^4.50.0"
   }
 }

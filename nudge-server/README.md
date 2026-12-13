@@ -1,80 +1,101 @@
-# Nudge server
+# Nudge server (Cloudflare Worker)
 
-Optional. Sends a silent push to each registered phone about once an hour so iOS (and Android)
+Optional. Sends a silent push to each registered phone about once an hour so iOS and Android
 wake the app to refresh grades in the background. The phone does all the portal work.
 
-**Stores:** push token, platform, created / last-seen / last-nudged timestamps, a failure counter.
-**Never sees:** names, districts, credentials, grades. Request bodies, tokens and IPs are not logged.
+It runs as a **Cloudflare Worker** on the free plan (no card): an HTTP API the app registers
+with, plus a cron trigger that runs every minute and nudges the devices that are due. Device
+tokens live in a **D1** database. Nothing to host or keep running.
 
-Node 22.13+ with no runtime dependencies (`node:http`, `node:http2`, `node:sqlite`, `node:crypto`).
+**Stores:** push token, platform, created / last-seen / last-nudged timestamps, a failure counter.
+**Never sees:** names, districts, credentials, grades. Bodies, tokens and IPs are never logged.
+
+## First-time setup (on your Mac, in Terminal)
+
+You need a free Cloudflare account (sign up at dash.cloudflare.com, no card) and the Firebase
+key file in this folder (`firebase-service-account.json`, git-ignored).
 
 ```sh
-cp .env.example .env   # fill in APNs and FCM credentials (see below)
+cd ~/Projects/open-grades/nudge-server
 npm install
-npm test               # 31 tests, all mocked; no credentials needed
-set -a; . ./.env; set +a; npm start
+npx wrangler login                                   # opens the browser; click Allow
+npx wrangler d1 create open-grades-nudge             # prints a database_id
+#   -> paste that id into wrangler.toml where it says REPLACE_WITH_ID_FROM_wrangler_d1_create
+npx wrangler d1 migrations apply open-grades-nudge --remote
+npx wrangler secret put FCM_SERVICE_ACCOUNT < firebase-service-account.json
+npx wrangler deploy                                  # prints https://open-grades-nudge.<you>.workers.dev
+curl https://open-grades-nudge.<you>.workers.dev/healthz   # -> ok
 ```
+
+The first `wrangler deploy` may ask you to pick a `workers.dev` subdomain; any name works.
+Put the printed URL in the app's nudge server setting.
+
+Later, for iPhones (needs a paid Apple Developer account and an APNs `.p8` key):
+
+```sh
+npx wrangler secret put APNS_KEY < AuthKey_XXXXXXXXXX.p8
+npx wrangler secret put APNS_KEY_ID      # the 10 characters in the file name
+npx wrangler secret put APNS_TEAM_ID     # top right of developer.apple.com
+# and set APNS_PRODUCTION = "true" in wrangler.toml for TestFlight / App Store builds, then:
+npx wrangler deploy
+```
+
+Watch it work: `npx wrangler tail` shows each cron pass (`nudge pass: ok=… retry=…`).
 
 ## API
 
 | Method | Path | Body | Result |
 |---|---|---|---|
-| `POST` | `/v1/devices` | `{"token": "...", "platform": "ios" \| "android"}` | `204`, or `400` / `413` / `415` / `429` / `503` |
+| `POST` | `/v1/devices` | `{"token": "...", "platform": "ios" \| "android"}` | `204`, or `400` / `401` / `413` / `415` / `429` / `503` |
 | `DELETE` | `/v1/devices` | `{"token": "..."}` | `204` whether or not it existed |
 | `GET` | `/healthz` | | `200 ok` |
 
-`Content-Type: application/json` is required. Bodies are capped at 8 KB. The token goes in the
-body, never the URL, so it doesn't end up in proxy access logs. If `APP_KEY` is set, requests need
-a matching `x-app-key` header.
+`Content-Type: application/json` is required and bodies are capped at 8 KB. The token goes in the
+body, never the URL. If the `APP_KEY` secret is set, requests need a matching `x-app-key` header.
 
 The app (`app/src/push/nudge.ts`) registers after sign-in, re-registers at most once a day and
 whenever the OS rotates the token, and unregisters on sign-out. Devices that stop re-registering
 are deleted after `STALE_DAYS`.
 
-## Scheduling
+## How the cron pass works
 
-Every minute the server prunes stale devices, then sends to up to 500 devices that are due,
-20 at a time. After a successful push the next one is due in `NUDGE_INTERVAL_MINUTES` ±10%.
-Failures back off 2, 4, 8... minutes up to the interval. Tokens that APNs or FCM report as dead
-(`410`, `BadDeviceToken`, `DeviceTokenNotForTopic`, `UNREGISTERED`, `SENDER_ID_MISMATCH`, `INVALID_ARGUMENT`) are deleted.
+Every minute: read up to 40 devices whose next nudge is due, send to them 6 at a time, then write
+all results and prune stale devices and old rate-limit rows in one D1 batch. After a successful push
+the next one is due in `NUDGE_INTERVAL_MINUTES` ±10%. Failures back off 2, 4, 8... minutes up to
+the interval. Tokens APNs or FCM report as dead are deleted. The APNs provider JWT (reused for
+50 minutes, as Apple requires) and the FCM access token are cached in D1 between runs.
 
-- **iOS:** `apns-push-type: background`, `apns-priority: 5`, payload `{"aps":{"content-available":1}}`,
-  expires after one interval. Provider JWT (ES256) is reused for 50 minutes as Apple requires.
-- **Android:** FCM HTTP v1 data-only message `{"nudge":"1"}`, TTL one interval. OAuth access token
-  from the service account is cached until 5 minutes before expiry.
+Free-plan limits this is built around: 50 subrequests per run (40 pushes + at most 8 others,
+covered by a test), 100,000 D1 row writes a day. That's roughly 2,400 devices at one nudge an
+hour; `MAX_DEVICES` (default 5,000) caps registrations. Beyond that, the $5/month Workers plan
+lifts the limits without code changes (raise the batch size in `src/scheduler.ts`).
 
-## Credentials needed (none are in the repo)
+- **iOS:** `apns-push-type: background`, `apns-priority: 5`, payload `{"aps":{"content-available":1}}`, expires after one interval.
+- **Android:** FCM HTTP v1 data-only message `{"nudge":"1"}`, TTL one interval, `FCM_PRIORITY` (default `normal`).
 
-1. **APNs** (needs a paid Apple Developer account): Certificates, Identifiers & Profiles > Keys > +,
-   enable *Apple Push Notifications service*, download `AuthKey_XXXXXXXXXX.p8` (one download only).
-   Set `APNS_KEY_ID` (from the file name), `APNS_TEAM_ID` (top right of the developer portal),
-   `APNS_BUNDLE_ID` (must match `ios.bundleIdentifier` in `app/app.json`), and `APNS_KEY_PATH` or `APNS_KEY_B64`.
-   Use `APNS_PRODUCTION=true` for TestFlight and App Store builds, `false` for dev builds.
-2. **FCM** (free): create a Firebase project, add the Android app with the package name from
-   `app/app.json`, then Project settings > Service accounts > Generate new private key.
-   Set `FCM_SERVICE_ACCOUNT_PATH` or `FCM_SERVICE_ACCOUNT_B64`. The app also needs that project's
-   `google-services.json` (`android.googleServicesFile` in `app.json`) for FCM tokens.
+## Config
 
-`.env`, `*.p8`, `*service-account*.json` and `*.db` are git-ignored. On hosts without a filesystem
-for secrets, use the `_B64` variables: `base64 -i AuthKey_XXXX.p8 | tr -d '\n'`.
+Non-secret settings are `[vars]` in `wrangler.toml`. Secrets are set with `npx wrangler secret put`
+and are encrypted by Cloudflare; none are in the repo (`*.p8`, `*service-account*.json`,
+`*firebase-adminsdk*.json`, `.dev.vars` are git-ignored).
 
-## Deploying
+## Development
 
-Any host that runs Node 22 with a small persistent disk for the SQLite file (Fly.io with a volume,
-Railway, Render with a disk, a $5 VPS). Terminate TLS in front of it (the platform's HTTPS or
-Caddy/nginx), set `TRUST_PROXY=true` only in that setup, and keep `DB_PATH` on the persistent disk.
-Run a single instance: the scheduler isn't designed for several replicas sharing one database.
+```sh
+npm test                      # node:test, all mocked; D1 is simulated with node:sqlite
+npm run typecheck
+npx wrangler d1 migrations apply open-grades-nudge --local
+npm run dev                   # local Worker; trigger cron with: curl "localhost:8787/__scheduled?cron=*+*+*+*+*"
+```
 
 ## Security notes
 
-- Registration is open by design: there are no accounts. The worst an abuser can do is make the
-  server send contentless wake-ups to tokens, which only work for genuine tokens of this app.
-  Limits: per-IP rate limit, `MAX_DEVICES` cap, strict token formats, no extra fields accepted,
-  stale pruning, and optional `APP_KEY`. `APP_KEY` ships inside the app, so it is a speed bump,
-  not authentication. Stronger options if abuse ever shows up: App Attest / Play Integrity.
-- Unregister needs the token itself, which only the device knows; the reply never reveals
-  whether a token was registered.
-- `X-Forwarded-For` is ignored unless `TRUST_PROXY=true`, and then only its right-most entry is used.
-- Timeouts on headers (5 s) and requests (10 s); body size checked before and while reading.
-- FCM's signed assertion is only ever sent to `oauth2.googleapis.com`, whatever `token_uri` says.
-- SQLite runs with `secure_delete` so removed tokens are overwritten on disk.
+- Registration is open by design (there are no accounts). The worst an abuser can do is make the
+  Worker send contentless wake-ups to tokens, which only work for genuine tokens of this app.
+  Limits: per-client rate limit, `MAX_DEVICES` cap, strict token formats, no extra fields, stale
+  pruning, optional `APP_KEY` (a speed bump, since it ships inside the app).
+- Client IPs come from `CF-Connecting-IP`, which clients can't spoof, and are stored only as a
+  salted SHA-256 in a per-minute counter that's deleted after two minutes.
+- Unregister needs the token itself; the answer never reveals whether a token was registered.
+- The FCM OAuth assertion is only ever sent to `oauth2.googleapis.com`, whatever the key file says.
+- Errors are logged by type only; no tokens, bodies or IPs reach the logs.
