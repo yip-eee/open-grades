@@ -1,6 +1,7 @@
 // GPA estimate: unweighted, weighted and UC, from this term's grades plus any past courses you add.
 // Tap a course to try a different grade, change its credits, or say how it counts.
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { GpaMode } from '@/core/grades';
@@ -111,8 +112,8 @@ const styles = StyleSheet.create({
   hero: { paddingBottom: 18, borderBottomWidth: StyleSheet.hairlineWidth },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingBottom: 10 },
   title: { fontSize: 17, fontWeight: '700' },
-  big: { fontSize: 64, fontWeight: '800', textAlign: 'center', marginTop: 10 },
-  caption: { fontSize: 12, textAlign: 'center', paddingHorizontal: 24 },
+  big: { fontSize: 88, lineHeight: 92, fontWeight: '800', letterSpacing: -3, marginTop: 10, paddingHorizontal: 20, fontVariant: ['tabular-nums'] },
+  caption: { fontSize: 12, paddingHorizontal: 20, marginTop: 4 },
   sectionGpa: { fontSize: 15, fontWeight: '700' },
   note: { fontSize: 12, marginHorizontal: 20, marginTop: -6, marginBottom: 12 },
 });

@@ -1,6 +1,7 @@
 // Pick your school district (or paste your portal link), then sign in on that district's portal.
 import { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   customDistrict,
@@ -124,7 +125,7 @@ export default function ChooseSchoolScreen() {
 
 const styles = StyleSheet.create({
   searchWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
-  input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
+  input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
   block: { padding: 14, gap: 8 },
   help: { fontSize: 13, lineHeight: 18 },
   rowCard: { marginBottom: 6 },

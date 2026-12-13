@@ -1,7 +1,8 @@
 // Planner: a week strip, each day's bell schedule with your classes, your own events,
 // and an Upcoming list of assignments that are due soon.
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Assignment } from '@/core/types';
@@ -29,19 +30,28 @@ export default function PlannerScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.background, paddingTop: insets.top }}>
       <View style={[READABLE, { flex: 1 }]}>
+      <Segmented
+        style={{ marginHorizontal: 16, marginTop: 4 }}
+        value={mode}
+        onChange={(v) => setMode(v as 'schedule' | 'upcoming')}
+        options={[
+          { value: 'schedule', label: 'Schedule' },
+          { value: 'upcoming', label: 'Upcoming' },
+        ]}
+      />
       {mode === 'schedule' ? (
         <>
           <View style={styles.header}>
-            <Text style={[styles.month, { color: t.text }]}>{MONTHS[selected.getMonth()]}</Text>
+            <Text narrow style={[styles.month, { color: t.text }]}>{MONTHS[selected.getMonth()].toUpperCase()}</Text>
             {/* Jump back after paging through weeks. */}
             {!sameDay(selected, today) && (
               <Pressable onPress={() => setSelected(today)} hitSlop={10} accessibilityRole="button" style={[styles.todayBtn, { borderColor: t.border }]}>
-                <Text style={{ color: t.accent, fontWeight: '600' }}>Today</Text>
+                <Text narrow style={{ color: t.text, fontWeight: '700', letterSpacing: 0.8 }}>TODAY</Text>
               </Pressable>
             )}
             <View style={{ flex: 1 }} />
             <Pressable onPress={() => router.push({ pathname: '/event-new', params: { date: dayKey(selected) } })} hitSlop={12} accessibilityLabel="Add event">
-              <Text style={[styles.plus, { color: t.accent }]}>＋</Text>
+              <Text narrow style={[styles.addText, { color: t.text }]}>ADD</Text>
             </Pressable>
           </View>
           <WeekStrip start={weekStart} selected={selected} today={today} onSelect={setSelected} />
@@ -51,15 +61,6 @@ export default function PlannerScreen() {
       ) : (
         <Upcoming today={today} />
       )}
-      <Segmented
-        style={{ margin: 12 }}
-        value={mode}
-        onChange={(v) => setMode(v as 'schedule' | 'upcoming')}
-        options={[
-          { value: 'schedule', label: 'Schedule' },
-          { value: 'upcoming', label: 'Upcoming' },
-        ]}
-      />
       </View>
     </View>
   );
@@ -83,10 +84,10 @@ function CountdownButton() {
           setNote(ok ? '' : 'No more classes today, or notifications are off.');
         }
       }}
-      style={[styles.countdown, { borderColor: t.border, backgroundColor: t.card }]}
+      style={[styles.countdown, { borderColor: t.text, backgroundColor: t.text }]}
     >
-      <Text style={{ color: t.accent, fontWeight: '600' }}>{running ? 'Stop class countdown' : 'Start class countdown on Lock Screen'}</Text>
-      {note ? <Text style={{ color: t.muted, fontSize: 12 }}>{note}</Text> : null}
+      <Text narrow style={{ color: t.background, fontWeight: '700', fontSize: 15, letterSpacing: 0.8 }}>{running ? 'STOP CLASS COUNTDOWN' : 'START CLASS COUNTDOWN ON LOCK SCREEN'}</Text>
+      {note ? <Text style={{ color: t.background, opacity: 0.75, fontSize: 12 }}>{note}</Text> : null}
     </Pressable>
   );
 }
@@ -103,10 +104,10 @@ function WeekStrip({ start, selected, today, onSelect }: { start: Date; selected
         const on = sameDay(d, selected);
         const type = dayTypeFor(d, overrides);
         return (
-          <Pressable key={dayKey(d)} onPress={() => onSelect(d)} style={[styles.day, on && { backgroundColor: t.accent }]}>
-            <Text maxFontSizeMultiplier={1.2} style={[styles.dow, { color: on ? t.onAccent : t.muted }]}>{DOW[d.getDay()]}</Text>
-            <Text maxFontSizeMultiplier={1.2} style={[styles.dateNum, { color: on ? t.onAccent : sameDay(d, today) ? t.accent : t.text }]}>{d.getDate()}</Text>
-            <Text maxFontSizeMultiplier={1.2} style={[styles.type, { color: on ? t.onAccent : t.muted }]} numberOfLines={1}>
+          <Pressable key={dayKey(d)} onPress={() => onSelect(d)} style={[styles.day, on && { backgroundColor: t.text }]}>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.dow, { color: on ? t.background : t.muted }]}>{DOW[d.getDay()]}</Text>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.dateNum, { color: on ? t.background : sameDay(d, today) ? t.accent : t.text }]}>{d.getDate()}</Text>
+            <Text maxFontSizeMultiplier={1.2} style={[styles.type, { color: on ? t.background : t.muted }]} numberOfLines={1}>
               {type ? DEMO_BELL_SCHEDULES[type]?.name : '–'}
             </Text>
           </Pressable>
@@ -137,15 +138,18 @@ function DayList({ from, today }: { from: Date; today: Date }) {
         const label = `${sameDay(d, today) ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'long' })}, ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
         return (
           <View key={key} style={{ marginBottom: 8 }}>
-            <Text style={[styles.dayTitle, { color: t.text }]}>
-              {label}
-              {n != null && n <= schoolDays ? <Text style={{ color: t.muted }}>{`  ·  Day ${n}/${schoolDays}`}</Text> : null}
+            <Text narrow style={[styles.dayTitle, { color: t.text }]}>
+              {label.toUpperCase()}
+              {n != null && n <= schoolDays ? <Text style={{ color: t.muted }}>{`  ·  DAY ${n}/${schoolDays}`}</Text> : null}
             </Text>
 
             {type !== null || dayTypes[key] ? (
               <Card style={{ marginBottom: 8 }}>
                 <View style={styles.typeRow}>
-                  <Text style={{ color: t.text, fontSize: 15 }}>🔔  {type ? DEMO_BELL_SCHEDULES[type].name : 'No school'}</Text>
+                  <Text style={{ color: t.text, fontSize: 15 }}>
+                    <Text style={{ color: t.muted }}>Bell schedule  </Text>
+                    {type ? DEMO_BELL_SCHEDULES[type].name : 'No school'}
+                  </Text>
                   <Pressable onPress={() => setChanging(changing === key ? null : key)} style={[styles.change, { backgroundColor: t.elevated }]}>
                     <Text style={{ color: t.text, fontSize: 13, fontWeight: '600' }}>Change</Text>
                   </Pressable>
@@ -175,13 +179,17 @@ function DayList({ from, today }: { from: Date; today: Date }) {
                 <Pressable
                   key={e.period}
                   onPress={() => e.classId && router.push({ pathname: '/class/[id]', params: { id: e.classId } })}
-                  style={[styles.classCard, { backgroundColor: c?.color ?? t.accent }]}
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.classRow, { borderTopColor: t.text, opacity: pressed ? 0.7 : 1 }]}
                 >
-                  <Text style={styles.className}>{c?.title ?? e.name}</Text>
-                  <Text style={styles.classMeta}>
-                    {e.start}–{e.end}
-                    {e.room ? ` · Room ${e.room}` : ''}
-                  </Text>
+                  <View style={[styles.periodBadge, { backgroundColor: c?.swatch ?? t.accent }]}>
+                    <Text narrow style={{ color: c?.ink ?? t.onAccent, fontSize: 18, fontWeight: '700' }}>{e.period}</Text>
+                  </View>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text narrow style={[styles.className, { color: t.text }]} numberOfLines={1}>{(c?.title ?? e.name).toUpperCase()}</Text>
+                    {!!e.room && <Text style={[styles.classMeta, { color: t.muted }]}>Room {e.room}</Text>}
+                  </View>
+                  <Text style={[styles.classTime, { color: t.text }]}>{e.start}–{e.end}</Text>
                 </Pressable>
               );
             })}
@@ -232,7 +240,7 @@ function Upcoming({ today }: { today: Date }) {
 
   return (
     <ScrollView style={{ flex: 1 }}>
-      <Text style={[styles.bigTitle, { color: t.text }]}>Upcoming</Text>
+      <Text narrow style={[styles.bigTitle, { color: t.text }]}>UPCOMING</Text>
       {groups.length === 0 && <Empty title="Nothing due" text="Assignments with a future due date show up here." />}
       {groups.map((g) => (
         <View key={g.title}>
@@ -247,7 +255,7 @@ function Upcoming({ today }: { today: Date }) {
                   onPress={() => router.push({ pathname: '/class/[id]', params: { id: a.classId } })}
                   style={[styles.upRow, i < g.items.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }]}
                 >
-                  <View style={[styles.bar, { backgroundColor: c?.color ?? t.accent }]} />
+                  <View style={[styles.bar, { backgroundColor: c?.swatch ?? t.accent }]} />
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: t.text, fontSize: 15, fontWeight: '700' }}>{a.name}</Text>
                     <Text style={{ color: t.muted, fontSize: 13 }}>{c?.title ?? ''}</Text>
@@ -269,25 +277,28 @@ function Upcoming({ today }: { today: Date }) {
 }
 
 const styles = StyleSheet.create({
-  countdown: { marginHorizontal: 16, marginBottom: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingVertical: 8, alignItems: 'center' },
+  addText: { fontSize: 14, fontWeight: '700', letterSpacing: 1 },
+  countdown: { marginHorizontal: 16, marginBottom: 4, borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingVertical: 8, alignItems: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 8 },
-  todayBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 3 },
+  todayBtn: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 3 },
   month: { fontSize: 22, fontWeight: '800' },
   plus: { fontSize: 26, fontWeight: '600' },
   strip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingVertical: 10 },
   arrow: { fontSize: 24, paddingHorizontal: 4 },
-  day: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 10 },
+  day: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 4 },
   dow: { fontSize: 10, fontWeight: '700' },
   dateNum: { fontSize: 20, fontWeight: '700', marginVertical: 2 },
   type: { fontSize: 9 },
   dayTitle: { fontSize: 18, fontWeight: '800', marginHorizontal: 20, marginTop: 14, marginBottom: 8 },
   typeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12 },
-  change: { borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  change: { borderRadius: 4, paddingHorizontal: 10, paddingVertical: 4 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 12, paddingBottom: 12 },
-  choice: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
-  classCard: { marginHorizontal: 16, marginBottom: 8, borderRadius: 12, padding: 12 },
-  className: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  classMeta: { color: 'rgba(255,255,255,0.9)', fontSize: 13, marginTop: 2 },
+  choice: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5 },
+  classRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginHorizontal: 20, minHeight: 56, paddingVertical: 8, borderTopWidth: 1.5 },
+  periodBadge: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
+  className: { fontSize: 19, fontWeight: '700' },
+  classMeta: { fontSize: 12, marginTop: 1 },
+  classTime: { fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'] },
   none: { textAlign: 'center', padding: 14 },
   bigTitle: { fontSize: 30, fontWeight: '800', marginHorizontal: 20, marginTop: 16, marginBottom: 12 },
   groupTitle: { fontSize: 13, fontWeight: '700', marginHorizontal: 20, marginBottom: 6 },

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { AppState, Pressable, Text, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { AppState, Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
+import { SplashScreen, Stack } from 'expo-router';
+import { useFonts } from 'expo-font';
+import { FONT_ASSETS, fontFor } from '@/theme/fonts';
 import { StatusBar } from 'expo-status-bar';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useSettings } from '@/storage/settings';
@@ -9,17 +12,32 @@ import { useAutoRefresh } from '@/sync/useAutoRefresh';
 import { PortalSession } from '@/sync/PortalSession';
 import { SsoSheet } from '@/sync/SsoSheet';
 
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function RootLayout() {
   const t = useTheme();
   useAutoRefresh(); // load saved grades, then refresh on launch and when the app comes back
-  const header = { headerStyle: { backgroundColor: t.card }, headerTintColor: t.accent, headerTitleStyle: { color: t.text } };
+  // The typeface is bundled, so this takes a moment at most. On an error, carry on with the system font.
+  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
+  const ready = fontsLoaded || !!fontError;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  const header = {
+    headerStyle: { backgroundColor: t.card },
+    headerTintColor: t.accent,
+    headerTitleStyle: { color: t.text, fontFamily: fontFor('700'), fontWeight: 'normal' as const },
+    headerBackTitleStyle: { fontFamily: fontFor('400') },
+  };
+  if (!ready) return null;
   return (
     <>
       <StatusBar style={t.dark ? 'light' : 'dark'} />
       <Stack screenOptions={{ ...header, contentStyle: { backgroundColor: t.background } }}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Grades' }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in', presentation: 'modal' }} />
         <Stack.Screen name="class/[id]" options={{ headerShown: false, presentation: 'modal' }} />
+        <Stack.Screen name="class-style" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="what-if/[id]" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="assignment" options={{ headerShown: false, presentation: 'modal' }} />
         <Stack.Screen name="gpa" options={{ headerShown: false }} />
@@ -63,7 +81,7 @@ function PrivacyLock() {
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.background, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <Text style={{ color: t.text, fontSize: 20, fontWeight: '700' }}>Open Grades is locked</Text>
-      <Pressable onPress={unlock} style={{ backgroundColor: t.accent, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 }}>
+      <Pressable onPress={unlock} style={{ backgroundColor: t.accent, borderRadius: 4, paddingHorizontal: 24, paddingVertical: 12 }}>
         <Text style={{ color: t.onAccent, fontWeight: '700', fontSize: 16 }}>Unlock</Text>
       </Pressable>
     </View>

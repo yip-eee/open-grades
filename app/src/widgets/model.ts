@@ -6,8 +6,10 @@ import type { Assignment, SchoolClass } from '@/core/types';
 import { classWindow, toDayPeriods, transitions, type DayPeriod } from './schedule';
 import type { ScheduleEntry } from '@/core/types';
 
-/** Keep in sync with CLASS_COLORS in components/grades/colors.ts (that file pulls in React). */
-export const WIDGET_CLASS_COLORS = ['#0F766E', '#4338CA', '#B45309', '#BE185D', '#15803D', '#7C3AED', '#0369A1', '#9A3412'];
+import { PALETTES } from '@/theme/palettes';
+
+/** The default (Transit) class colours, used when no palette is passed. */
+export const WIDGET_CLASS_COLORS = PALETTES.transit.colors;
 
 export const MASK = '•••';
 export const URL_SCHEME = 'opengrades://';
@@ -108,6 +110,8 @@ export interface WidgetInputs {
   classes: SchoolClass[];
   assignments: Record<string, Assignment[]>;
   prefs: Record<string, { nickname?: string; color?: string; hidden?: boolean; order?: number }>;
+  /** Automatic class colours from the palette picked in Settings (default Lagoon). */
+  palette?: string[];
   gradeDisplay: 'letter' | 'percent' | 'both' | 'points';
   decimals: number;
   /** Grade points for a letter on the student's scale (for the 'points' display), e.g. 'A-' -> 4. */
@@ -174,9 +178,10 @@ interface OrderedClass extends SchoolClass {
   color: string;
 }
 
-/** Same order, colours and nicknames as the Grades tab. Hidden classes are left out. */
-export function orderedClasses(inputs: Pick<WidgetInputs, 'classes' | 'prefs'>): OrderedClass[] {
+/** Same order, colours and nicknames as the Grades tab. Hidden classes are left out unless asked for. */
+export function orderedClasses(inputs: Pick<WidgetInputs, 'classes' | 'prefs' | 'palette'>, includeHidden = false): OrderedClass[] {
   const { classes, prefs } = inputs;
+  const colors = inputs.palette?.length ? inputs.palette : WIDGET_CLASS_COLORS;
   const sorted = [...classes].sort((a, b) => {
     const oa = prefs[a.id]?.order ?? Number(a.period ?? 99);
     const ob = prefs[b.id]?.order ?? Number(b.period ?? 99);
@@ -185,10 +190,10 @@ export function orderedClasses(inputs: Pick<WidgetInputs, 'classes' | 'prefs'>):
   return sorted
     .map((c, i) => ({
       ...c,
-      title: prefs[c.id]?.nickname || c.name,
-      color: prefs[c.id]?.color ?? WIDGET_CLASS_COLORS[i % WIDGET_CLASS_COLORS.length],
+      title: prefs[c.id]?.nickname?.trim() || c.name,
+      color: prefs[c.id]?.color ?? colors[i % colors.length],
     }))
-    .filter((c) => !prefs[c.id]?.hidden);
+    .filter((c) => includeHidden || !prefs[c.id]?.hidden);
 }
 
 export function buildGrades(inputs: WidgetInputs): GradesWidgetProps {
@@ -224,9 +229,8 @@ function periodTitle(p: DayPeriod, byId: Map<string, OrderedClass>): string {
 
 /** Next-class props as they should look at `at`. */
 export function buildNextClassAt(inputs: WidgetInputs, periods: DayPeriod[], at: number): NextClassWidgetProps {
-  const ordered = orderedClasses({ classes: inputs.classes, prefs: {} as WidgetInputs['prefs'] });
-  const byId = new Map(orderedClasses(inputs).map((c) => [c.id, c] as const));
-  for (const c of ordered) if (!byId.has(c.id)) byId.set(c.id, c); // hidden classes still have a schedule slot
+  // Hidden classes still have a schedule slot, with their nickname and colour.
+  const byId = new Map(orderedClasses(inputs, true).map((c) => [c.id, c] as const));
   const w = classWindow(periods, at);
   const colorOf = (p: DayPeriod) => (p.classId && byId.get(p.classId)?.color) || inputs.accent;
   const base = {
@@ -346,8 +350,7 @@ export function buildCountdown(inputs: WidgetInputs, at = inputs.now.getTime()):
   const periods = toDayPeriods(inputs.today, inputs.now);
   const w = classWindow(periods, at);
   if (!w.current && !w.next) return null;
-  const byId = new Map(orderedClasses({ classes: inputs.classes, prefs: {} }).map((c) => [c.id, c] as const));
-  for (const c of orderedClasses(inputs)) byId.set(c.id, c);
+  const byId = new Map(orderedClasses(inputs, true).map((c) => [c.id, c] as const));
   const title = (p: DayPeriod) => periodTitle(p, byId);
   if (w.current) {
     const c = w.current;
@@ -396,8 +399,7 @@ export interface CountdownDay {
 
 export function buildCountdownDay(inputs: WidgetInputs): CountdownDay {
   const periods = toDayPeriods(inputs.today, inputs.now);
-  const byId = new Map(orderedClasses({ classes: inputs.classes, prefs: {} }).map((c) => [c.id, c] as const));
-  for (const c of orderedClasses(inputs)) byId.set(c.id, c);
+  const byId = new Map(orderedClasses(inputs, true).map((c) => [c.id, c] as const));
   return {
     title: 'Class countdown',
     accent: inputs.accent,

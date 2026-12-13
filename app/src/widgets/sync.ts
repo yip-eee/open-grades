@@ -2,6 +2,7 @@
 // It listens to the grades and settings stores, so nothing else has to remember to call it: every
 // refresh (foreground, pull, background task, nudge push) that updates the grade store updates the
 // widgets too. Widgets only ever see the small, pre-formatted props built in ./model.ts.
+import { paletteColors } from '@/theme/palettes';
 import { AppState, Platform } from 'react-native';
 import { gpaDetail, gradePoints, type GpaCourse, type GpaMode } from '@/core/grades';
 import type { ScheduleEntry } from '@/core/types';
@@ -80,6 +81,7 @@ export function collectInputs(now = new Date()): WidgetInputs {
     classes: grades.classes,
     assignments: grades.assignments,
     prefs: s.classes,
+    palette: paletteColors(s.palette),
     gradeDisplay: s.gradeDisplay,
     pointsFor: (letter) => gradePoints(letter, buildScale(s.gpa)),
     decimals: s.decimals,

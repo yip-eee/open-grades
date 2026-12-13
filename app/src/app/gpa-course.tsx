@@ -1,7 +1,8 @@
 // One course on the GPA screen: try a different grade, change credits, or choose how it counts.
 // Also used to add or edit a past course.
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lettersByCutoff } from '@/core/grades';
@@ -62,8 +63,8 @@ export default function GpaCourseScreen() {
         <SectionLabel>{isPast ? 'Grade' : `Grade${cls?.letter ? ` (real: ${cls.letter})` : ''}`}</SectionLabel>
         <View style={styles.chips}>
           {lettersByCutoff().map((l) => (
-            <Pressable key={l.letter} onPress={() => set({ letter: l.letter })} style={[styles.chip, { borderColor: t.border }, letter === l.letter && { backgroundColor: t.accent, borderColor: t.accent }]}>
-              <Text style={{ color: letter === l.letter ? t.onAccent : t.text, fontWeight: '600' }}>{l.letter}</Text>
+            <Pressable key={l.letter} onPress={() => set({ letter: l.letter })} style={[styles.chip, { borderColor: t.border }, letter === l.letter && { backgroundColor: t.text, borderColor: t.text }]}>
+              <Text style={{ color: letter === l.letter ? t.background : t.text, fontWeight: '600' }}>{l.letter}</Text>
             </Pressable>
           ))}
         </View>
@@ -99,5 +100,5 @@ export default function GpaCourseScreen() {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16, marginBottom: 16 },
-  chip: { borderWidth: 1, borderRadius: 16, minWidth: 44, alignItems: 'center', paddingHorizontal: 10, paddingVertical: 7 },
+  chip: { borderWidth: 1, borderRadius: 4, minWidth: 44, alignItems: 'center', paddingHorizontal: 10, paddingVertical: 7 },
 });

@@ -1,5 +1,6 @@
 // Assignment details: score, dates, teacher comment, and how much it moves the class grade.
-import { Linking, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { assignmentImpact } from '@/core/grades';

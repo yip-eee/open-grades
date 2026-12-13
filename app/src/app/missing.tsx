@@ -1,5 +1,6 @@
 // Missing work across every class.
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useTheme } from '@/theme';
 import { mailto, teacherEmail, useMissing } from '@/features/changes';
@@ -19,7 +20,7 @@ export default function MissingScreen() {
       {byClass.map(({ c, items }) => (
         <View key={c.id}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 20, marginBottom: 6 }}>
-            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.color }} />
+            <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c.swatch }} />
             <Text style={{ color: t.text, fontWeight: '700', fontSize: 15, flex: 1 }}>{c.title}</Text>
             <Text
               style={{ color: t.accent, fontSize: 13 }}

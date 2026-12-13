@@ -1,6 +1,7 @@
 // Settings: appearance, alerts, privacy, school calendar, accounts. Everything here is free.
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import { useGrades } from '@/state/grades';
@@ -14,10 +15,19 @@ import { refresh, signOut } from '@/sync/refresh';
 import { clearWidgets } from '@/widgets';
 import { loadDistrict } from '@/storage/district';
 import { parseDay } from '@/components/class/weeks';
-import { CLASS_COLORS } from '@/components/grades/colors';
+import { LAYOUTS, PALETTES, PALETTE_IDS, paletteColors, type DashboardLayout } from '@/theme/palettes';
 import { Card, Field, ListRow, Segmented, SectionLabel, Stepper, ToggleRow, READABLE } from '@/components/ui';
 
-const ACCENTS = ['#0F766E', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#16A34A', '#475569'];
+const ACCENTS = ['#0039A6', '#D0021B', '#0F766E', '#7C3AED', '#DB2777', '#EA580C', '#475569'];
+
+// Mini pictures of each dashboard layout: [width, height, radius] of the four blocks, and how they flow.
+const LAYOUT_THUMBS: Record<DashboardLayout, { w: number; h: number; r: number; gap: number; row?: boolean }> = {
+  rows: { w: 54, h: 13, r: 0, gap: 0 },
+  cards: { w: 54, h: 11, r: 3, gap: 3 },
+  compact: { w: 8, h: 8, r: 1, gap: 5 },
+  tiles: { w: 25, h: 24, r: 2, gap: 4, row: true },
+  timetable: { w: 54, h: 9, r: 0, gap: 5 },
+};
 
 export default function SettingsScreen() {
   const t = useTheme();
@@ -48,7 +58,65 @@ export default function SettingsScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: t.background }} contentContainerStyle={[READABLE, { paddingVertical: 16, paddingBottom: 48 }]}>
       <SectionLabel>Appearance</SectionLabel>
       <Card>
-        <ListRow title="Customize class colours, names and order" chevron onPress={customize} tone="accent" />
+        <ListRow title="Customize class colours, names and order" subtitle="Tip: long-press a class to edit it" chevron onPress={customize} tone="accent" />
+        <View style={styles.block}>
+          <Text style={[styles.label, { color: t.muted }]}>Dashboard layout</Text>
+          <View style={styles.layouts}>
+            {LAYOUTS.map((l) => {
+              const on = s.layout === l.id;
+              const g = LAYOUT_THUMBS[l.id];
+              const colors = paletteColors(s.palette);
+              return (
+                <Pressable
+                  key={l.id}
+                  onPress={() => s.update({ layout: l.id })}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${l.name} layout`}
+                  accessibilityState={{ selected: on }}
+                  style={[styles.layout, { backgroundColor: t.elevated, borderColor: on ? t.text : 'transparent' }]}
+                >
+                  <View style={[styles.thumb, { flexDirection: g.row ? 'row' : 'column', gap: g.gap }]}>
+                    {colors.slice(0, 4).map((c) =>
+                      l.id === 'timetable' ? (
+                        // Period square + class name rule, like a departure board row.
+                        <View key={c} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                          <View style={{ width: 9, height: 9, backgroundColor: c }} />
+                          <View style={{ flex: 1, height: 3, backgroundColor: t.text }} />
+                        </View>
+                      ) : (
+                        <View key={c} style={{ width: g.w, height: g.h, borderRadius: g.r, backgroundColor: c }} />
+                      ),
+                    )}
+                  </View>
+                  <Text narrow style={{ color: t.text, fontSize: 13, fontWeight: on ? '700' : '600', textDecorationLine: on ? 'underline' : 'none' }}>{l.name.toUpperCase()}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+        <View style={styles.block}>
+          <Text style={[styles.label, { color: t.muted }]}>Class colours</Text>
+          {PALETTE_IDS.map((id) => {
+            const on = s.palette === id;
+            return (
+              <Pressable
+                key={id}
+                onPress={() => s.update({ palette: id })}
+                accessibilityRole="button"
+                accessibilityLabel={`${PALETTES[id].name} palette`}
+                accessibilityState={{ selected: on }}
+                style={styles.paletteRow}
+              >
+                <Text style={{ flex: 1, color: t.text, fontSize: 15, fontWeight: on ? '700' : '400' }}>{PALETTES[id].name}</Text>
+                {PALETTES[id].colors.slice(0, 6).map((c) => (
+                  <View key={c} style={[styles.paletteDot, { backgroundColor: c, borderColor: t.border }]} />
+                ))}
+                <Text narrow style={{ width: 44, textAlign: 'right', color: t.text, fontWeight: '700', fontSize: 12, letterSpacing: 0.8 }}>{on ? 'IN USE' : ''}</Text>
+              </Pressable>
+            );
+          })}
+          <Text style={{ color: t.muted, fontSize: 12 }}>Classes you gave their own colour keep it.</Text>
+        </View>
         <View style={styles.block}>
           <Text style={[styles.label, { color: t.muted }]}>Theme</Text>
           <Segmented
@@ -66,7 +134,7 @@ export default function SettingsScreen() {
           <Text style={[styles.label, { color: t.muted }]}>Accent colour</Text>
           <View style={styles.swatches}>
             {ACCENTS.map((hex) => (
-              <Pressable key={hex} onPress={() => s.update({ accent: hex })} style={[styles.swatch, { backgroundColor: hex }, s.accent === hex && { borderWidth: 3, borderColor: t.text }]} />
+              <Pressable key={hex} accessibilityLabel={`Accent ${hex}`} accessibilityState={{ selected: s.accent === hex }} hitSlop={4} onPress={() => s.update({ accent: hex })} style={[styles.swatch, { backgroundColor: hex }, s.accent === hex && { borderWidth: 3, borderColor: t.text }]} />
             ))}
           </View>
         </View>
@@ -83,6 +151,7 @@ export default function SettingsScreen() {
             ]}
           />
         </View>
+        <ToggleRow title="Colour letters by grade" subtitle="A green to F red, in the Timetable, Cards and Compact layouts" value={s.gradeColors} onChange={(gradeColors) => s.update({ gradeColors })} />
         <ListRow title="Decimal places" right={<Stepper value={s.decimals} min={0} max={2} onChange={(v) => s.update({ decimals: v as 0 | 1 | 2 })} />} />
         <ListRow last title="Reset appearance to defaults" tone="accent" onPress={s.resetAppearance} />
       </Card>
@@ -180,7 +249,7 @@ export default function SettingsScreen() {
         Open Grades {Constants.expoConfig?.version ?? ''} · free, no subscription. Your grades and password stay on this phone.
       </Text>
       <View style={styles.footerDots}>
-        {CLASS_COLORS.map((c) => (
+        {paletteColors(s.palette).map((c) => (
           <View key={c} style={[styles.dot, { backgroundColor: c }]} />
         ))}
       </View>
@@ -192,8 +261,13 @@ const styles = StyleSheet.create({
   block: { paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
   label: { fontSize: 13, fontWeight: '600' },
   swatches: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
-  swatch: { width: 32, height: 32, borderRadius: 16 },
+  swatch: { width: 36, height: 36, borderRadius: 2 },
+  layouts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  layout: { flexBasis: '30%', flexGrow: 1, alignItems: 'center', gap: 6, borderRadius: 4, borderWidth: 2, paddingVertical: 8 },
+  thumb: { width: 54, height: 56, flexWrap: 'wrap', alignContent: 'flex-start' },
+  paletteRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
+  paletteDot: { width: 16, height: 16, borderRadius: 1, borderWidth: 1 },
   footer: { textAlign: 'center', fontSize: 12, marginHorizontal: 32, marginTop: 8 },
   footerDots: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: 10 },
-  dot: { width: 6, height: 6, borderRadius: 3 },
+  dot: { width: 6, height: 6, },
 });

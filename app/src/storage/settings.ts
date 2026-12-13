@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { kv } from './kv';
 import type { CourseLevel, GpaMode } from '@/core/grades';
+import type { DashboardLayout, PaletteId } from '@/theme/palettes';
 
 export type ThemeMode = 'system' | 'light' | 'dark' | 'black';
 export type GradeDisplay = 'letter' | 'percent' | 'both' | 'points'; // points = 4.0-scale grade points
@@ -72,6 +73,9 @@ export const DEFAULT_NUDGE_SERVER_URL = 'https://open-grades-nudge.open-grades.w
 export interface Settings {
   theme: ThemeMode;
   accent: string; // hex
+  layout: DashboardLayout; // how the Grades tab draws classes
+  palette: PaletteId; // automatic class colours (a class's own colour wins)
+  gradeColors: boolean; // colour letters by grade (A green … F red) where they sit on a plain background
   gradeDisplay: GradeDisplay;
   decimals: 0 | 1 | 2;
   privacyLock: boolean; // Face ID / fingerprint to open
@@ -102,7 +106,10 @@ export const defaultGpa: GpaSettings = {
 
 export const defaultSettings: Settings = {
   theme: 'system',
-  accent: '#0F766E',
+  accent: '#0039A6',
+  layout: 'timetable',
+  palette: 'transit',
+  gradeColors: false,
   gradeDisplay: 'both',
   decimals: 0,
   privacyLock: false,
@@ -158,6 +165,9 @@ export const useSettings = create<SettingsStore>()(
         set((s) => ({
           theme: defaultSettings.theme,
           accent: defaultSettings.accent,
+          layout: defaultSettings.layout,
+          palette: defaultSettings.palette,
+          gradeColors: defaultSettings.gradeColors,
           decimals: defaultSettings.decimals,
           gradeDisplay: defaultSettings.gradeDisplay,
           density: defaultSettings.density,
@@ -168,13 +178,19 @@ export const useSettings = create<SettingsStore>()(
     }),
     {
       name: 'open-grades-settings',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => kv),
       // v2: the nudge server became on by default (Nitish, Dec 13 2026). Turn it on once for
       // settings saved before that; after this, the person's own choice in Settings sticks.
+      // v3: layouts and palettes. Anyone updating gets the new Timetable look; their own class colours stay.
       migrate: (saved, version) => {
-        const s = (saved ?? {}) as Partial<Settings>;
+        const s = { ...defaultSettings, ...((saved ?? {}) as Partial<Settings>) };
         if (version < 2) s.nudgeServer = { enabled: true, url: s.nudgeServer?.url?.trim() || DEFAULT_NUDGE_SERVER_URL };
+        if (version < 3) {
+          s.layout = 'timetable';
+          s.palette = 'transit';
+          if (!s.accent || s.accent === '#0F766E') s.accent = defaultSettings.accent;
+        }
         return s as SettingsStore;
       },
     },

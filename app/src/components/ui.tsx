@@ -1,6 +1,7 @@
 // Small building blocks shared by every screen. Styling is Open Grades' own: neutral cards, one accent colour.
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Switch, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { useTheme } from '@/theme';
 
 /**
@@ -19,7 +20,7 @@ export function SectionLabel({ children, right }: { children: ReactNode; right?:
   const t = useTheme();
   return (
     <View style={styles.sectionRow}>
-      <Text style={[styles.section, { color: t.muted }]}>{children}</Text>
+      <Text narrow style={[styles.section, { color: t.muted }]}>{children}</Text>
       {right}
     </View>
   );
@@ -66,7 +67,7 @@ export function ListRow({
 
 export function ToggleRow({ title, subtitle, value, onChange, last }: { title: string; subtitle?: string; value: boolean; onChange(v: boolean): void; last?: boolean }) {
   const t = useTheme();
-  return <ListRow title={title} subtitle={subtitle} last={last} right={<Switch value={value} onValueChange={onChange} trackColor={{ true: t.accent }} />} />;
+  return <ListRow title={title} subtitle={subtitle} last={last} right={<Switch value={value} onValueChange={onChange} trackColor={{ true: t.text, false: t.border }} thumbColor={value ? t.background : '#FFFFFF'} ios_backgroundColor={t.border} {...({ activeThumbColor: t.background } as object)} />} />;
 }
 
 export function Segmented<T extends string>({
@@ -83,7 +84,30 @@ export function Segmented<T extends string>({
   tint?: { bg: string; active: string; text: string; activeText: string };
 }) {
   const t = useTheme();
-  const c = tint ?? { bg: t.elevated, active: t.card, text: t.muted, activeText: t.text };
+  // Plain: tabs with an underline under the picked one. Tinted (on a class colour): a filled tray.
+  if (!tint) {
+    return (
+      <View style={[styles.tabs, { borderBottomColor: t.border }, style]}>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable
+              key={o.value}
+              onPress={() => onChange(o.value)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              style={[styles.tab, { borderBottomColor: on ? t.text : 'transparent' }]}
+            >
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.segText, { color: on ? t.text : t.muted }, on && { fontWeight: '700' }]}>
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    );
+  }
+  const c = tint;
   return (
     <View style={[styles.seg, { backgroundColor: c.bg }, style]}>
       {options.map((o) => {
@@ -92,11 +116,10 @@ export function Segmented<T extends string>({
           <Pressable
             key={o.value}
             onPress={() => onChange(o.value)}
-            accessibilityRole="button"
+            accessibilityRole="tab"
             accessibilityState={{ selected: on }}
             style={[styles.segItem, on && { backgroundColor: c.active }]}
           >
-            {/* One line, shrinking a little if needed, so a long label never makes one segment taller than the rest. */}
             <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.segText, { color: on ? c.activeText : c.text }, on && { fontWeight: '700' }]}>
               {o.label}
             </Text>
@@ -178,9 +201,9 @@ export function Empty({ title, text }: { title: string; text?: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginHorizontal: 16, marginBottom: 16 },
+  card: { borderRadius: 4, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginHorizontal: 16, marginBottom: 16 },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginHorizontal: 20, marginTop: 8, marginBottom: 6 },
-  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0.4, textTransform: 'uppercase' },
+  section: { fontSize: 13, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
   // Wraps: when the right-hand control doesn't fit beside the title (small phones, large text),
   // it drops onto its own line instead of squeezing the title into one word per line.
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, columnGap: 10, rowGap: 6 },
@@ -190,13 +213,15 @@ const styles = StyleSheet.create({
   rowSub: { fontSize: 13, marginTop: 2 },
   rowRight: { fontSize: 15 },
   chevron: { fontSize: 22, marginLeft: 2 },
-  seg: { flexDirection: 'row', borderRadius: 10, padding: 3 },
-  segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 4, borderRadius: 8 },
+  tabs: { flexDirection: 'row', borderBottomWidth: StyleSheet.hairlineWidth },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 44, paddingHorizontal: 4, borderBottomWidth: 2.5, marginBottom: -StyleSheet.hairlineWidth },
+  seg: { flexDirection: 'row', borderRadius: 4, padding: 3 },
+  segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 4, borderRadius: 2 },
   segText: { fontSize: 14 },
-  button: { borderRadius: 12, paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center' },
+  button: { borderRadius: 4, paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center' },
   buttonText: { fontSize: 16, fontWeight: '700' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  stepBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  stepBtn: { width: 36, height: 36, borderRadius: 2, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   stepText: { fontSize: 22, fontWeight: '600', marginTop: -2 },
   stepValue: { fontSize: 20, fontWeight: '700', minWidth: 44, textAlign: 'center' },
   field: { paddingHorizontal: 16, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth },

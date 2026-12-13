@@ -1,6 +1,7 @@
 // New personal event for the planner. Saved on the phone only.
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSettings, type Repeat } from '@/storage/settings';
@@ -86,8 +87,8 @@ export default function NewEventScreen() {
             subtitle={
               <View style={styles.chips}>
                 {REPEATS.map((r) => (
-                  <Pressable key={r.value} onPress={() => setRepeat(r.value)} style={[styles.chip, { borderColor: t.border }, repeat === r.value && { backgroundColor: t.accent, borderColor: t.accent }]}>
-                    <Text style={{ color: repeat === r.value ? t.onAccent : t.text, fontSize: 13 }}>{r.label}</Text>
+                  <Pressable key={r.value} onPress={() => setRepeat(r.value)} style={[styles.chip, { borderColor: t.border }, repeat === r.value && { backgroundColor: t.text, borderColor: t.text }]}>
+                    <Text style={{ color: repeat === r.value ? t.background : t.text, fontSize: 13 }}>{r.label}</Text>
                   </Pressable>
                 ))}
               </View>
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   arrow: { fontSize: 22, fontWeight: '600' },
   // Fixed width: a TextInput with no width can claim the whole row on some platforms and squeeze the label.
-  time: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 15, width: 84, textAlign: 'center' },
+  time: { borderRadius: 4, paddingHorizontal: 10, paddingVertical: 6, fontSize: 15, width: 84, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  chip: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+  chip: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5 },
 });

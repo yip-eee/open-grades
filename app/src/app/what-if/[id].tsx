@@ -1,6 +1,7 @@
 // Add a mock assignment, and work out "what do I need?" for a target grade or a final exam.
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { applyChanges, classGrade, finalExamNeeded, lettersByCutoff, scoreNeeded, whatIf, type WhatIfChange } from '@/core/grades';
@@ -71,8 +72,8 @@ export default function MockAssignmentScreen() {
           <Field label="Name" value={name} onChangeText={setName} />
           <View style={styles.chips}>
             {catNames.map((c) => (
-              <Pressable key={c} onPress={() => setCategory(c)} style={[styles.chip, { borderColor: t.border }, category === c && { backgroundColor: t.accent, borderColor: t.accent }]}>
-                <Text style={{ color: category === c ? t.onAccent : t.text, fontSize: 14 }}>{c}</Text>
+              <Pressable key={c} onPress={() => setCategory(c)} style={[styles.chip, { borderColor: t.border }, category === c && { backgroundColor: t.text, borderColor: t.text }]}>
+                <Text style={{ color: category === c ? t.background : t.text, fontSize: 14 }}>{c}</Text>
               </Pressable>
             ))}
           </View>
@@ -95,8 +96,8 @@ export default function MockAssignmentScreen() {
         <SectionLabel>What do I need?</SectionLabel>
         <View style={[styles.chips, { marginHorizontal: 12 }]}>
           {targets.map((l) => (
-            <Pressable key={l.letter} onPress={() => setTarget(l.cutoff)} style={[styles.chip, { borderColor: t.border }, target === l.cutoff && { backgroundColor: t.accent, borderColor: t.accent }]}>
-              <Text style={{ color: target === l.cutoff ? t.onAccent : t.text, fontSize: 14 }}>
+            <Pressable key={l.letter} onPress={() => setTarget(l.cutoff)} style={[styles.chip, { borderColor: t.border }, target === l.cutoff && { backgroundColor: t.text, borderColor: t.text }]}>
+              <Text style={{ color: target === l.cutoff ? t.background : t.text, fontSize: 14 }}>
                 {l.letter} ({l.cutoff}%)
               </Text>
             </Pressable>
@@ -152,7 +153,7 @@ function applyAll(assignments: Assignment[], changes: WhatIfChange[]) {
 const styles = StyleSheet.create({
   lead: { textAlign: 'center', marginBottom: 12, fontSize: 14 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, padding: 12 },
-  chip: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 },
+  chip: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 6 },
   result: { fontSize: 26, fontWeight: '800', textAlign: 'center' },
   caption: { fontSize: 13, textAlign: 'center', marginTop: 4 },
 });

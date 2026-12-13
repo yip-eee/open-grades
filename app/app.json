@@ -156,7 +156,8 @@
         {
           "faceIDPermission": "Allow Open Grades to lock your grades with Face ID."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "scheme": "opengrades",
     "experiments": {
