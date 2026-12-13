@@ -10,3 +10,5 @@ web-build/
 *service-account*.json
 .DS_Store
 *firebase-adminsdk*.json
+.wrangler/
+.dev.vars*

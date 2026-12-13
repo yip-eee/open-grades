@@ -10,7 +10,7 @@ import { buildSnapshot } from '@/core/snapshot';
 import { loadSnapshot, saveSnapshot, wipeAll } from '@/storage/db';
 import { loadDistrict } from '@/storage/district';
 import { clearCredentials, loadCredentials } from '@/storage/secure';
-import { useSettings } from '@/storage/settings';
+import { nudgeServerUrl, useSettings } from '@/storage/settings';
 import { useGrades } from '@/state/grades';
 import { useAttendance } from '@/features/attendance';
 import { notifyAttendance, notifyChanges } from './notify';
@@ -123,11 +123,11 @@ export async function commit(data: PortalData, alert: boolean): Promise<number> 
 
 /** Forgets the sign-in and every saved grade on this phone. */
 export async function signOut(): Promise<void> {
-  const { nudgeServer } = useSettings.getState();
-  if (nudgeServer.enabled && nudgeServer.url) {
+  const url = nudgeServerUrl(useSettings.getState().nudgeServer);
+  if (url) {
     try {
       const { unregisterFromNudgeServer } = await import('@/push/nudge');
-      await unregisterFromNudgeServer(nudgeServer.url);
+      await unregisterFromNudgeServer(url);
     } catch {
       // best-effort
     }

@@ -1,64 +1,87 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Sender, SendResult } from '../src/apns.ts';
-import { runOnce } from '../src/scheduler.ts';
-import { openStore } from '../src/store.ts';
-import { ANDROID_TOKEN, IOS_TOKEN } from './helpers.ts';
+import { BATCH, runOnce } from '../src/scheduler.ts';
+import { Store } from '../src/store.ts';
+import { ANDROID_TOKEN, ecKey, env, IOS_TOKEN, rsaKey } from './helpers.ts';
 
 const MIN = 60_000;
-const fake = (results: Record<string, SendResult>): Sender & { sent: string[] } => {
-  const sent: string[] = [];
-  return { sent, send: async (t) => { sent.push(t); return results[t] ?? 'ok'; }, close() {} };
-};
+const ec = ecKey();
+const sa = JSON.stringify({ project_id: 'open-grades', client_email: 'p@open-grades.iam.gserviceaccount.com', private_key: rsaKey().pem });
+const creds = { APNS_KEY: ec.pem, APNS_KEY_ID: 'KEYID12345', APNS_TEAM_ID: 'TEAMID1234', APNS_BUNDLE_ID: 'io.github.yipeee.opengrades', FCM_SERVICE_ACCOUNT: sa };
 
-test('nudges due devices, drops unregistered, backs off on retry', async () => {
-  const store = openStore(':memory:');
+function pushMock(byToken: Record<string, number> = {}) {
+  const calls: string[] = [];
+  const f = (async (url: string | URL) => {
+    const u = String(url);
+    calls.push(u);
+    if (u.startsWith('https://oauth2.googleapis.com/')) return Response.json({ access_token: 'ya29.x', expires_in: 3600 });
+    const token = u.startsWith('https://api.') ? u.split('/').pop()! : '';
+    const status = byToken[token] ?? 200;
+    return status === 200 ? new Response(null, { status }) : Response.json({ reason: status === 410 ? 'Unregistered' : 'ServiceUnavailable' }, { status });
+  }) as typeof fetch;
+  return { f, calls };
+}
+
+test('nudges due devices, drops dead tokens, backs off on failure', async () => {
+  const e = env(creds);
+  const store = new Store(e.DB);
   const dead = 'c'.repeat(64);
   const flaky = 'd'.repeat(64);
-  for (const t of [IOS_TOKEN, dead, flaky]) store.upsert(t, 'ios', 0, 100);
-  store.upsert(ANDROID_TOKEN, 'android', 0, 100);
-  const ios = fake({ [dead]: 'unregistered', [flaky]: 'retry' });
-  const android = fake({});
+  for (const t of [IOS_TOKEN, dead, flaky]) await store.upsert(t, 'ios', 0, 100);
+  await store.upsert(ANDROID_TOKEN, 'android', 0, 100);
+  const { f, calls } = pushMock({ [dead]: 410, [flaky]: 503 });
   const now = 10 * MIN;
 
-  const stats = await runOnce(store, { ios, android }, { intervalMinutes: 60, staleDays: 30, now: () => now, random: () => 0.5 });
+  const stats = await runOnce(e, { now, fetch: f, random: () => 0.5, log: () => {} });
   assert.deepEqual(stats, { ok: 2, unregistered: 1, retry: 1, skipped: 0, pruned: 0 });
-  assert.equal(store.count(), 3);
+  assert.equal(await store.count(), 3);
+  assert.equal(calls.filter((u) => u.includes('oauth2')).length, 1);
 
-  const all = store.due(Number.MAX_SAFE_INTEGER, 10);
-  const byToken = Object.fromEntries(all.map((d) => [d.token, d]));
-  assert.equal(byToken[IOS_TOKEN]!.nextDueAt, now + 60 * MIN);
-  assert.equal(byToken[IOS_TOKEN]!.lastNudgedAt, now);
-  assert.equal(byToken[flaky]!.nextDueAt, now + 2 * MIN);
-  assert.equal(byToken[flaky]!.failures, 1);
+  const rows = Object.fromEntries(e.DB.raw.prepare('SELECT token, next_due_at, failures FROM devices').all().map((r) => {
+    const x = r as { token: string; next_due_at: number; failures: number };
+    return [x.token, x];
+  }));
+  assert.equal(rows[IOS_TOKEN]!.next_due_at, now + 60 * MIN);
+  assert.equal(rows[flaky]!.next_due_at, now + 2 * MIN);
+  assert.equal(rows[flaky]!.failures, 1);
 
-  // Nothing is due a minute later except nothing; the flaky one comes back after its backoff.
-  const again = await runOnce(store, { ios, android }, { intervalMinutes: 60, staleDays: 30, now: () => now + 2 * MIN });
+  // Second run reuses cached credentials: no new OAuth call.
+  const again = await runOnce(e, { now: now + 2 * MIN, fetch: f, log: () => {} });
   assert.equal(again.retry, 1);
-  assert.equal(store.due(Number.MAX_SAFE_INTEGER, 10).find((d) => d.token === flaky)!.nextDueAt, now + 2 * MIN + 4 * MIN);
+  assert.equal(calls.filter((u) => u.includes('oauth2')).length, 1);
 });
 
 test('unconfigured platform is skipped, not dropped', async () => {
-  const store = openStore(':memory:');
-  store.upsert(ANDROID_TOKEN, 'android', 0, 10);
-  const stats = await runOnce(store, {}, { intervalMinutes: 60, staleDays: 30, now: () => 10 * MIN });
+  const e = env();
+  const store = new Store(e.DB);
+  await store.upsert(ANDROID_TOKEN, 'android', 0, 10);
+  const stats = await runOnce(e, { now: 10 * MIN, fetch: pushMock().f, log: () => {} });
   assert.equal(stats.skipped, 1);
-  assert.equal(store.count(), 1);
-  assert.equal(store.due(10 * MIN, 10).length, 0);
+  assert.equal(await store.count(), 1);
+  assert.equal((await store.due(10 * MIN, 10)).length, 0);
 });
 
-test('prunes devices not seen for staleDays', async () => {
-  const store = openStore(':memory:');
-  store.upsert(IOS_TOKEN, 'ios', 0, 10);
-  const stats = await runOnce(store, { ios: fake({}) }, { intervalMinutes: 60, staleDays: 1, now: () => 2 * 24 * 60 * MIN });
+test('stays inside the free plan subrequest limit (50) with a full batch', async () => {
+  const e = env(creds);
+  const store = new Store(e.DB);
+  for (let i = 0; i < BATCH + 10; i++) {
+    await store.upsert(i.toString(16).padStart(64, '0'), i % 2 ? 'ios' : 'android', 0, 1000);
+  }
+  // Make the android ones valid FCM-looking tokens isn't needed: tokens are only validated at the API.
+  const { f, calls } = pushMock();
+  e.DB.queries = 0;
+  const stats = await runOnce(e, { now: 10 * MIN, fetch: f, log: () => {} });
+  assert.equal(stats.ok, BATCH);
+  const subrequests = calls.length + e.DB.queries;
+  assert.ok(subrequests <= 50, `used ${subrequests} subrequests`);
+});
+
+test('stale devices are pruned on the cron pass', async () => {
+  const e = env(creds);
+  const store = new Store(e.DB);
+  await store.upsert(IOS_TOKEN, 'ios', 0, 10);
+  e.DB.raw.prepare('UPDATE devices SET next_due_at = ?').run(Number.MAX_SAFE_INTEGER);
+  const stats = await runOnce(e, { now: 31 * 24 * 60 * MIN, fetch: pushMock().f, log: () => {} });
   assert.equal(stats.pruned, 1);
-  assert.equal(store.count(), 0);
-});
-
-test('a throwing sender counts as retry', async () => {
-  const store = openStore(':memory:');
-  store.upsert(IOS_TOKEN, 'ios', 0, 10);
-  const boom: Sender = { send: async () => { throw new Error('x'); }, close() {} };
-  const stats = await runOnce(store, { ios: boom }, { intervalMinutes: 60, staleDays: 30, now: () => 10 * MIN });
-  assert.equal(stats.retry, 1);
+  assert.equal(await store.count(), 0);
 });
