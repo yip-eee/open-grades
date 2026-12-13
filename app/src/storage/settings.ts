@@ -117,7 +117,7 @@ export const defaultSettings: Settings = {
   density: 'comfortable',
   classes: {},
   alerts: { enabled: true, attendance: true },
-  nudgeServer: { enabled: false, url: DEFAULT_NUDGE_SERVER_URL },
+  nudgeServer: { enabled: true, url: DEFAULT_NUDGE_SERVER_URL }, // only the push token is sent
   gpa: defaultGpa,
   events: [],
   dayTypes: {},
@@ -178,12 +178,20 @@ export const useSettings = create<SettingsStore>()(
     }),
     {
       name: 'open-grades-settings',
-      version: 2,
+      version: 3,
       storage: createJSONStorage(() => kv),
-      // v2 added layouts and palettes. Anyone updating gets the new Timetable look; their own class colours stay.
-      migrate: (old) => {
-        const o = old as Partial<Settings>;
-        return { ...defaultSettings, ...o, layout: 'timetable', palette: 'transit', accent: !o.accent || o.accent === '#0F766E' ? defaultSettings.accent : o.accent } as SettingsStore;
+      // v2: the nudge server became on by default (Nitish, Dec 13 2026). Turn it on once for
+      // settings saved before that; after this, the person's own choice in Settings sticks.
+      // v3: layouts and palettes. Anyone updating gets the new Timetable look; their own class colours stay.
+      migrate: (saved, version) => {
+        const s = { ...defaultSettings, ...((saved ?? {}) as Partial<Settings>) };
+        if (version < 2) s.nudgeServer = { enabled: true, url: s.nudgeServer?.url?.trim() || DEFAULT_NUDGE_SERVER_URL };
+        if (version < 3) {
+          s.layout = 'timetable';
+          s.palette = 'transit';
+          if (!s.accent || s.accent === '#0F766E') s.accent = defaultSettings.accent;
+        }
+        return s as SettingsStore;
       },
     },
   ),

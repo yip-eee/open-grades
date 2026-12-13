@@ -1,11 +1,34 @@
 // Loads saved grades on launch and refreshes them on launch and whenever the app comes back.
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
+import { loadCredentials } from '@/storage/secure';
+import { nudgeServerUrl, useSettings } from '@/storage/settings';
 import { hydrate, refresh } from './refresh';
+
+// Keeps this phone registered with the nudge server (it only gets the push token). Signed-in
+// phones from before the server was on by default register here on their next launch.
+async function keepNudgeRegistration(): Promise<void> {
+  // Wait for saved settings, so someone who turned the server off isn't registered from the defaults.
+  if (!useSettings.persist.hasHydrated()) {
+    await new Promise<void>((resolve) => {
+      const done = useSettings.persist.onFinishHydration(() => {
+        done();
+        resolve();
+      });
+    });
+  }
+  const url = nudgeServerUrl(useSettings.getState().nudgeServer);
+  if (!url || !(await loadCredentials())) return;
+  const { registerWithNudgeServer } = await import('@/push/nudge');
+  await registerWithNudgeServer(url);
+}
 
 export function useAutoRefresh(): void {
   useEffect(() => {
-    void hydrate().then(() => refresh('launch'));
+    void hydrate().then(() => {
+      void refresh('launch');
+      keepNudgeRegistration().catch(() => {});
+    });
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') void refresh('foreground');
     });
