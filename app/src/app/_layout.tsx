@@ -7,6 +7,7 @@ import { useSettings } from '@/storage/settings';
 import { useTheme } from '@/theme';
 import { useAutoRefresh } from '@/sync/useAutoRefresh';
 import { PortalSession } from '@/sync/PortalSession';
+import { SsoSheet } from '@/sync/SsoSheet';
 
 export default function RootLayout() {
   const t = useTheme();
@@ -30,6 +31,7 @@ export default function RootLayout() {
         <Stack.Screen name="choose-school" options={{ title: 'Choose your school', presentation: 'modal' }} />
       </Stack>
       <PortalSession />
+      <SsoSheet />
       <PrivacyLock />
     </>
   );

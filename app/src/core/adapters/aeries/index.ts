@@ -68,8 +68,11 @@ export class AeriesAdapter implements PortalAdapter {
     });
     if (/LoginParent\.aspx/i.test(res.url) || !isPortalUrl(this.urls.base, res.url)) {
       const html = await res.text();
+      const shown = portalErrorText(html);
       // The portal shows "The Username or Password entered are incorrect" for bad passwords.
-      throw new LoginError(/incorrect|invalid/i.test(html) ? 'bad-password' : 'rejected');
+      if (/incorrect|invalid/i.test(shown ?? html)) throw new LoginError('bad-password', shown);
+      if (shown && /lock|disabled|deactivat|too many|suspend/i.test(shown)) throw new LoginError('locked', shown);
+      throw new LoginError('rejected', shown);
     }
   }
 
@@ -106,7 +109,13 @@ export class AeriesAdapter implements PortalAdapter {
 
   /** Everything for one refresh: classes plus each class's assignments (one request per class). */
   async fetchAll(): Promise<PortalData> {
-    const json = await this.requireSummary();
+    let json = await this.requireSummary();
+    // Right after signing in, Aeries can answer with an empty list until a portal page has been
+    // opened in the session (it picks the student then). Open the dashboard and ask again once.
+    if (Array.isArray(json) && json.length === 0) {
+      await this.http.get(this.urls.dashboard);
+      json = await this.requireSummary();
+    }
     const termId = termCodeOf(json) ?? '';
     const classes = parseClassSummary(json, termId);
     const details: PortalData['details'] = {};
@@ -176,6 +185,13 @@ export class AeriesAdapter implements PortalAdapter {
       if (isPortalUrl(this.urls.base, url)) this.gradebookLinks.set(classes[i].id, url);
     });
   }
+}
+
+/** The text of the portal's error box on the sign-in page, if it shows one. */
+export function portalErrorText(html: string): string | undefined {
+  const m = /<[^>]+id="errorMessage"[^>]*>([^<]*)</i.exec(html);
+  const text = m?.[1].replace(/&nbsp;|\s+/g, ' ').trim();
+  return text || undefined;
 }
 
 function termName(code: string): string {

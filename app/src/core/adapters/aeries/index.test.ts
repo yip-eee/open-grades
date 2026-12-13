@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { HttpClient, HttpResponse } from '../../http';
 import { LoginError } from '../../portal';
-import { AeriesAdapter } from './index';
+import { AeriesAdapter, portalErrorText } from './index';
 import { portalUrls, resolvePortalLink, isPortalUrl, isAllowedWebViewUrl } from './urls';
 
 const BASE = 'https://school.aeries.net/student';
@@ -73,6 +73,33 @@ describe('AeriesAdapter', () => {
     await expect(
       new AeriesAdapter(district, http).login({ kind: 'password', username: 'a', password: 'b' }),
     ).rejects.toThrow(new LoginError('bad-password'));
+  });
+
+  it("passes on the portal's own error text and spots locked accounts", async () => {
+    const page = (msg: string) => `<span id="errorMessage" class="error" data-pw-error="You must enter a password!">${msg}</span>`;
+    expect(portalErrorText(page('The Username or Password entered are incorrect. Try again with Valid Credentials.'))).toBe(
+      'The Username or Password entered are incorrect. Try again with Valid Credentials.',
+    );
+    expect(portalErrorText(page(''))).toBeUndefined();
+    const { http } = fakeHttp((method) =>
+      method === 'POST' ? { url: `${BASE}/LoginParent.aspx`, body: page('This account has been locked. Contact your school.') } : { body: '' },
+    );
+    const err = await new AeriesAdapter(district, http).login({ kind: 'password', username: 'a', password: 'b' }).catch((e) => e);
+    expect(err).toBeInstanceOf(LoginError);
+    expect(err.message).toBe('locked');
+    expect(err.portalMessage).toBe('This account has been locked. Contact your school.');
+  });
+
+  it('opens the dashboard and asks again when the first class list is empty', async () => {
+    let asked = 0;
+    const { http, calls } = fakeHttp((_m, url) => {
+      if (url.includes('GetClassSummary')) return { body: asked++ === 0 ? '[]' : summary };
+      if (url.endsWith('Dashboard.aspx')) return { body: 'dashboard' };
+      return { body: '' };
+    });
+    const data = await new AeriesAdapter(district, http).fetchAll();
+    expect(calls.some((c) => c.url.endsWith('Dashboard.aspx'))).toBe(true);
+    expect(data.classes.length).toBeGreaterThan(0);
   });
 
   it('refuses to sign in SSO accounts without a web view', async () => {
