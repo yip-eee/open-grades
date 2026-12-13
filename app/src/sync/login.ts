@@ -7,7 +7,7 @@ import { createFetchClient, NetworkError } from '@/core/http';
 import { LoginError as PortalLoginError } from '@/core/portal';
 import type { Credentials, District } from '@/core/types';
 import { saveCredentials } from '@/storage/secure';
-import { useSettings } from '@/storage/settings';
+import { nudgeServerUrl, useSettings } from '@/storage/settings';
 import { useGrades } from '@/state/grades';
 import { commit } from './refresh';
 import { useSsoSession } from './sso-session';
@@ -88,11 +88,11 @@ export async function afterSignIn(): Promise<void> {
   } catch {
     // background refresh is optional
   }
-  const { nudgeServer } = useSettings.getState();
-  if (nudgeServer.enabled && nudgeServer.url) {
+  const url = nudgeServerUrl(useSettings.getState().nudgeServer);
+  if (url) {
     try {
       const { registerWithNudgeServer } = await import('@/push/nudge');
-      await registerWithNudgeServer(nudgeServer.url);
+      await registerWithNudgeServer(url);
     } catch {
       // the nudge server is optional
     }
