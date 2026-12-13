@@ -9,7 +9,7 @@ import { useGrades } from '@/state/grades';
 import { MOCK_PREFIX, useWhatIf } from '@/state/whatif';
 import { useTheme } from '@/theme';
 import { formatPercent, useDisplayClass } from '@/components/grades/colors';
-import { Button, Card, Field, SectionLabel, SheetHeader, TextButton } from '@/components/ui';
+import { Button, Card, Field, SectionLabel, SheetHeader, TextButton, READABLE } from '@/components/ui';
 
 const EMPTY: never[] = [];
 const num = (s: string) => (s.trim() === '' ? NaN : Number(s));
@@ -65,7 +65,7 @@ export default function MockAssignmentScreen() {
           right={<TextButton title="Add" bold onPress={save} />}
         />
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 24 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[READABLE, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
         <Text style={[styles.lead, { color: t.muted }]}>{cls?.title}</Text>
         <Card>
           <Field label="Name" value={name} onChangeText={setName} />

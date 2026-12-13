@@ -10,7 +10,7 @@ import { useGrades } from '@/state/grades';
 import { MOCK_PREFIX, useWhatIf } from '@/state/whatif';
 import { useSettings } from '@/storage/settings';
 import { formatPercent, useDisplayClass } from '@/components/grades/colors';
-import { Segmented } from '@/components/ui';
+import { Segmented, READABLE } from '@/components/ui';
 import { AssignmentRow } from '@/components/class/AssignmentRow';
 import { GradeChart } from '@/components/class/GradeChart';
 import { groupByWeek, parseDay, shortDateYear } from '@/components/class/weeks';
@@ -161,7 +161,7 @@ export default function ClassScreen() {
         />
       </View>
 
-      <ScrollView style={styles.body} contentContainerStyle={{ paddingBottom: insets.bottom + (calc ? 90 : 24) }}>
+      <ScrollView style={styles.body} contentContainerStyle={[READABLE, { paddingBottom: insets.bottom + (calc ? 90 : 24) }]}>
         {calc && view !== 'chart' && (
           <Pressable style={styles.addMock} onPress={() => router.push({ pathname: '/what-if/[id]', params: { id } })}>
             <Text style={styles.addMockText}>Add mock assignment…</Text>

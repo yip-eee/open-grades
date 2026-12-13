@@ -11,7 +11,7 @@ import type { District } from '@/core/types';
 import { loadDistrict } from '@/storage/district';
 import { useSettings } from '@/storage/settings';
 import { loadDemoData } from '@/mock/demo';
-import { Button } from '@/components/ui';
+import { Button, READABLE } from '@/components/ui';
 import { signInWithGoogle, signInWithPassword, type LoginResult } from '@/sync/login';
 import { useTheme } from '@/theme';
 
@@ -79,7 +79,7 @@ export default function ConnectScreen() {
         {mode === 'add' ? <BarText title="Cancel" onPress={() => router.back()} /> : <View />}
         <BarText title="Get help" onPress={help} />
       </View>
-      <ScrollView contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + 24 }]}>
+      <ScrollView contentContainerStyle={[styles.body, READABLE, { paddingBottom: insets.bottom + 24 }]}>
         <Text style={[styles.title, { color: t.text }]}>Connect your Aeries account</Text>
         <Text style={[styles.lead, { color: t.muted }]}>Your grades, assignments and attendance, all free.</Text>
 

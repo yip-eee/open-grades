@@ -76,6 +76,7 @@ export default function GradesScreen() {
   }
 
   const barColor = visible[0]?.color ?? t.accent;
+  const isDemo = all.every((c) => c.id.startsWith('demo-'));
   const sel = visible.find((c) => c.id === selected);
 
   return (
@@ -92,7 +93,11 @@ export default function GradesScreen() {
         </Pressable>
       </View>
 
-      {(status === 'needs-sign-in' || status === 'signed-out' || status === 'offline' || status === 'error') && (
+      {isDemo ? (
+        !customizing && <Pressable onPress={() => router.push({ pathname: '/connect', params: { mode: 'add' } })} style={[styles.banner, { backgroundColor: t.card, borderColor: t.border }]}>
+          <Text style={{ color: t.text, fontSize: 14 }}>These are made-up demo classes. Tap to connect your school.</Text>
+        </Pressable>
+      ) : (status === 'needs-sign-in' || status === 'signed-out' || status === 'offline' || status === 'error') && (
         <Pressable
           onPress={() => (status === 'offline' || status === 'error' ? refresh('pull') : router.push('/sign-in'))}
           style={[styles.banner, { backgroundColor: t.card, borderColor: t.border }]}
@@ -180,7 +185,11 @@ function ClassRow({
 }) {
   const arrow = c.trend === 'up' ? '▲' : c.trend === 'down' ? '▼' : '';
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [styles.row, { backgroundColor: c.color, opacity: dimmed ? 0.45 : pressed ? 0.85 : 1 }]}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[c.title, formatPercent(c.percent, decimals), c.letter, updated && 'updated', newCount > 0 && `${newCount} new`, (c.missingCount ?? 0) > 0 && `${c.missingCount} missing`].filter(Boolean).join(', ')}
+      style={({ pressed }) => [styles.row, { backgroundColor: c.color, opacity: dimmed ? 0.45 : pressed ? 0.85 : 1 }]}>
       <View style={{ flex: 1, marginRight: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           {updated && <View style={styles.dot} />}

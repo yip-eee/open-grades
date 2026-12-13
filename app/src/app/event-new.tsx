@@ -7,7 +7,7 @@ import { useSettings, type Repeat } from '@/storage/settings';
 import { useTheme } from '@/theme';
 import { addDays } from '@/features/planner';
 import { parseDay } from '@/components/class/weeks';
-import { Card, Field, ListRow, SheetHeader, TextButton, ToggleRow } from '@/components/ui';
+import { Card, Field, ListRow, SheetHeader, TextButton, ToggleRow, READABLE } from '@/components/ui';
 
 const REPEATS: { value: Repeat; label: string }[] = [
   { value: 'none', label: 'Never' },
@@ -56,9 +56,9 @@ export default function NewEventScreen() {
       <View style={{ paddingTop: Platform.OS === 'android' ? insets.top : 0 }}>
         <SheetHeader left={<TextButton title="Cancel" onPress={() => router.back()} />} title="New event" right={<TextButton title="Add" bold onPress={save} color={ok ? undefined : t.muted} />} />
       </View>
-      <ScrollView contentContainerStyle={{ paddingTop: 8 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[READABLE, { paddingTop: 8 }]} keyboardShouldPersistTaps="handled">
         <Card>
-          <Field label="Title" value={title} onChangeText={setTitle} placeholder="Study group, practice…" autoFocus />
+          <Field label="Title" value={title} onChangeText={setTitle} placeholder="Study group, practice…" autoFocus returnKeyType="done" onSubmitEditing={save} />
           <ToggleRow title="All day" value={allDay} onChange={setAllDay} />
           <ListRow
             title="Date"
@@ -115,7 +115,8 @@ function TimeInput({ value, onChange }: { value: string; onChange(v: string): vo
 const styles = StyleSheet.create({
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   arrow: { fontSize: 22, fontWeight: '600' },
-  time: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 15, minWidth: 70, textAlign: 'center' },
+  // Fixed width: a TextInput with no width can claim the whole row on some platforms and squeeze the label.
+  time: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 15, width: 84, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   chip: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
 });

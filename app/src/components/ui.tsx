@@ -3,6 +3,13 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Switch, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 import { useTheme } from '@/theme';
 
+/**
+ * Keeps content to a comfortable reading width on iPad and big Android tablets, centred, instead of
+ * stretching rows across a 1,000-point-wide screen. Use as (part of) a ScrollView's contentContainerStyle.
+ * On phones it changes nothing.
+ */
+export const READABLE: ViewStyle = { width: '100%', maxWidth: 720, alignSelf: 'center' };
+
 export function Card({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   return <View style={[styles.card, { backgroundColor: t.card, borderColor: t.border }, style]}>{children}</View>;
@@ -43,12 +50,16 @@ export function ListRow({
       disabled={!onPress}
       style={({ pressed }) => [styles.row, !last && { borderBottomColor: t.border, borderBottomWidth: StyleSheet.hairlineWidth }, pressed && { opacity: 0.6 }]}
     >
-      <View style={{ flex: 1 }}>
+      <View style={styles.rowMain}>
         {typeof title === 'string' ? <Text style={[styles.rowTitle, { color }]}>{title}</Text> : title}
         {subtitle != null && (typeof subtitle === 'string' ? <Text style={[styles.rowSub, { color: t.muted }]}>{subtitle}</Text> : subtitle)}
       </View>
-      {typeof right === 'string' ? <Text style={[styles.rowRight, { color: t.muted }]}>{right}</Text> : right}
-      {chevron && <Text style={[styles.chevron, { color: t.muted }]}>›</Text>}
+      {(right != null || chevron) && (
+        <View style={styles.rowEnd}>
+          {typeof right === 'string' ? <Text style={[styles.rowRight, { color: t.muted }]}>{right}</Text> : right}
+          {chevron && <Text style={[styles.chevron, { color: t.muted }]}>›</Text>}
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -78,8 +89,17 @@ export function Segmented<T extends string>({
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} onPress={() => onChange(o.value)} style={[styles.segItem, on && { backgroundColor: c.active }]}>
-            <Text style={[styles.segText, { color: on ? c.activeText : c.text }, on && { fontWeight: '700' }]}>{o.label}</Text>
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            style={[styles.segItem, on && { backgroundColor: c.active }]}
+          >
+            {/* One line, shrinking a little if needed, so a long label never makes one segment taller than the rest. */}
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[styles.segText, { color: on ? c.activeText : c.text }, on && { fontWeight: '700' }]}>
+              {o.label}
+            </Text>
           </Pressable>
         );
       })}
@@ -161,13 +181,17 @@ const styles = StyleSheet.create({
   card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginHorizontal: 16, marginBottom: 16 },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginHorizontal: 20, marginTop: 8, marginBottom: 6 },
   section: { fontSize: 13, fontWeight: '600', letterSpacing: 0.4, textTransform: 'uppercase' },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, gap: 10 },
+  // Wraps: when the right-hand control doesn't fit beside the title (small phones, large text),
+  // it drops onto its own line instead of squeezing the title into one word per line.
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, columnGap: 10, rowGap: 6 },
+  rowMain: { flexGrow: 1, flexShrink: 1, flexBasis: 120 },
+  rowEnd: { marginLeft: 'auto', flexShrink: 0, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 10 },
   rowTitle: { fontSize: 16 },
   rowSub: { fontSize: 13, marginTop: 2 },
   rowRight: { fontSize: 15 },
   chevron: { fontSize: 22, marginLeft: 2 },
   seg: { flexDirection: 'row', borderRadius: 10, padding: 3 },
-  segItem: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 8 },
+  segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 4, borderRadius: 8 },
   segText: { fontSize: 14 },
   button: { borderRadius: 12, paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center' },
   buttonText: { fontSize: 16, fontWeight: '700' },
