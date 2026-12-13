@@ -1,9 +1,10 @@
 import { Tabs } from 'expo-router';
 import { Text, type ColorValue } from 'react-native';
+import { fontFor } from '@/theme/fonts';
 import { useTheme } from '@/theme';
 import { useAttendance } from '@/features/attendance';
 
-// Simple text glyphs for tab icons, so the app needs no icon font.
+// Simple text glyphs for tab icons, so the app needs no icon font (system font: Archivo has no such symbols).
 const glyph = (g: string) =>
   function TabIcon({ color }: { color: ColorValue }) {
     return <Text style={{ color, fontSize: 20 }}>{g}</Text>;
@@ -20,6 +21,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: t.accent,
         tabBarInactiveTintColor: t.muted,
         tabBarStyle: { backgroundColor: t.card, borderTopColor: t.border },
+        tabBarLabelStyle: { fontFamily: fontFor('600'), fontWeight: 'normal' },
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Grades', tabBarIcon: glyph('▤') }} />

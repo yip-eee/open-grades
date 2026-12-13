@@ -1,7 +1,7 @@
 // Class colour palettes, dashboard layouts and colour maths. Pure TS (no React) so widgets and tests can use it.
 
-export type PaletteId = 'lagoon' | 'pastel' | 'neon' | 'earth' | 'mono';
-export type DashboardLayout = 'rows' | 'cards' | 'compact' | 'tiles';
+export type PaletteId = 'transit' | 'lagoon' | 'pastel' | 'neon' | 'earth' | 'mono';
+export type DashboardLayout = 'timetable' | 'rows' | 'cards' | 'compact' | 'tiles';
 
 export interface ClassPalette {
   id: PaletteId;
@@ -10,6 +10,8 @@ export interface ClassPalette {
 }
 
 export const PALETTES: Record<PaletteId, ClassPalette> = {
+  // Line colours with real lightness differences, so neighbouring classes stay apart even in greyscale.
+  transit: { id: 'transit', name: 'Transit', colors: ['#D0021B', '#0039A6', '#00833A', '#F26A1B', '#A6239A', '#6E3219', '#0078C6', '#4A4A48'] },
   lagoon: { id: 'lagoon', name: 'Lagoon', colors: ['#0F766E', '#4338CA', '#B45309', '#BE185D', '#15803D', '#7C3AED', '#0369A1', '#9A3412'] },
   pastel: { id: 'pastel', name: 'Pastel', colors: ['#A7F3D0', '#C7D2FE', '#FDE68A', '#FBCFE8', '#BAE6FD', '#DDD6FE', '#FED7AA', '#D9F99D'] },
   neon: { id: 'neon', name: 'Neon', colors: ['#22D3EE', '#A78BFA', '#FACC15', '#F472B6', '#4ADE80', '#FB923C', '#60A5FA', '#E879F9'] },
@@ -20,6 +22,7 @@ export const PALETTES: Record<PaletteId, ClassPalette> = {
 export const PALETTE_IDS = Object.keys(PALETTES) as PaletteId[];
 
 export const LAYOUTS: { id: DashboardLayout; name: string }[] = [
+  { id: 'timetable', name: 'Timetable' },
   { id: 'rows', name: 'Bold rows' },
   { id: 'cards', name: 'Cards' },
   { id: 'compact', name: 'Compact' },
@@ -27,7 +30,7 @@ export const LAYOUTS: { id: DashboardLayout; name: string }[] = [
 ];
 
 export function paletteColors(id: PaletteId | undefined): string[] {
-  return (id && PALETTES[id]?.colors) || PALETTES.lagoon.colors;
+  return (id && PALETTES[id]?.colors) || PALETTES.transit.colors;
 }
 
 /** "#abc", "abc", "#AABBCC" -> "#AABBCC"; anything else -> null. */

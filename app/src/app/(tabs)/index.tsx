@@ -2,7 +2,8 @@
 // "Customize appearance" (from Settings) turns on an edit panel for colours, names and decimals.
 // Long-press any class to edit its nickname and colour.
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { Redirect, router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { coursesFromClasses, gpa, gradePoints } from '@/core/grades';
@@ -17,6 +18,8 @@ import { loadDemoData } from '@/mock/demo';
 import { refresh } from '@/sync/refresh';
 import { timeAgo, useMissing, useNewCounts } from '@/features/changes';
 import { buildScale } from '@/features/gpa';
+import { entriesForDay, schoolDayNumber } from '@/features/planner';
+import { classWindow, toDayPeriods } from '@/widgets/schedule';
 
 type Tab = 'colors' | 'names' | 'order' | 'decimals';
 
@@ -33,6 +36,8 @@ export default function GradesScreen() {
   const decimals = useSettings((s) => s.decimals);
   const display = useSettings((s) => s.gradeDisplay);
   const layout = useSettings((s) => s.layout);
+  const firstDay = useSettings((s) => s.firstDayOfSchool);
+  const schoolDays = useSettings((s) => s.schoolDays);
   const byGrade = useSettings((s) => s.gradeColors);
   const seen = useSettings((s) => s.seen);
   const gpaSettings = useSettings((s) => s.gpa);
@@ -52,6 +57,13 @@ export default function GradesScreen() {
     const courses = coursesFromClasses(visible.filter((c) => gpaSettings.courses[c.id]?.level !== 'exclude'));
     return gpa(courses, gpaSettings.mode);
   }, [visible, gpaSettings]);
+
+  // The other GPA (weighted if the main one is unweighted, and the other way round), for the Timetable hero.
+  const otherMode = gpaSettings.mode === 'unweighted' ? 'weighted' : 'unweighted';
+  const otherGpa = useMemo(() => {
+    const courses = coursesFromClasses(visible.filter((c) => gpaSettings.courses[c.id]?.level !== 'exclude'));
+    return gpa(courses, otherMode);
+  }, [visible, gpaSettings, otherMode]);
 
   useEffect(() => {
     if (!customizing) setSelected(null);
@@ -79,6 +91,7 @@ export default function GradesScreen() {
     );
   }
 
+  const timetable = layout === 'timetable';
   // Bold rows keep the coloured bar; the other layouts use a plain header.
   const bold = layout === 'rows';
   const barColor = bold ? visible[0]?.swatch ?? t.accent : t.background;
@@ -87,6 +100,19 @@ export default function GradesScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: t.background }]}>
+      {timetable ? (
+        <View style={[styles.ttTop, { paddingTop: insets.top + 4 }]}>
+          <Text narrow style={[styles.ttDate, { color: t.text }]}>{todayLabel(firstDay, schoolDays)}</Text>
+          <View style={{ flexDirection: 'row' }}>
+            <Pressable onPress={() => refresh('pull')} style={styles.ttIconBtn} accessibilityLabel="Refresh grades">
+              <Text style={[styles.icon, { color: t.text }]}>{status === 'syncing' ? '…' : '↻'}</Text>
+            </Pressable>
+            <Pressable onPress={() => router.push('/settings')} style={styles.ttIconBtn} accessibilityLabel="Settings">
+              <Text style={[styles.icon, { color: t.text }]}>⚙︎</Text>
+            </Pressable>
+          </View>
+        </View>
+      ) : (
       <View style={[styles.topBar, { paddingTop: insets.top + 8, backgroundColor: barColor }]}>
         <Pressable onPress={() => router.push('/settings')} hitSlop={12} accessibilityLabel="Settings">
           <Text style={[styles.icon, { color: barInk }]}>⚙︎</Text>
@@ -98,6 +124,7 @@ export default function GradesScreen() {
           <Text style={[styles.icon, { color: barInk }]}>{status === 'syncing' ? '…' : '↻'}</Text>
         </Pressable>
       </View>
+      )}
 
       {(status === 'needs-sign-in' || status === 'signed-out' || status === 'offline' || status === 'error') && (
         <Pressable
@@ -116,7 +143,7 @@ export default function GradesScreen() {
         </Pressable>
       )}
 
-      {!customizing && (
+      {!customizing && !timetable && (
         <View style={[styles.strip, { backgroundColor: t.card, borderColor: t.border }]}>
           <Text style={{ color: t.muted, fontSize: 13 }}>Updated {timeAgo(fetchedAt)}</Text>
           {missing.length > 0 && (
@@ -141,6 +168,32 @@ export default function GradesScreen() {
         contentContainerStyle={{ flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={status === 'syncing'} onRefresh={() => void refresh('pull')} />}
       >
+        {timetable && !customizing && (
+          <View style={styles.ttHero}>
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 18 }}>
+              <Pressable onPress={() => router.push('/gpa')} accessibilityRole="button" accessibilityLabel={`Term GPA ${termGpa == null ? 'not available' : termGpa.toFixed(2)}`}>
+                <Text style={[styles.ttGpa, { color: t.text }]} adjustsFontSizeToFit numberOfLines={1}>{termGpa == null ? '—' : termGpa.toFixed(2)}</Text>
+                <Text style={[styles.ttGpaLabel, { color: t.text }]}>Term GPA ›</Text>
+              </Pressable>
+              {otherGpa != null && (
+                <View style={{ paddingBottom: 24 }}>
+                  <Text style={[styles.ttOther, { color: t.text }]}>{otherGpa.toFixed(2)}</Text>
+                  <Text style={{ color: t.muted, fontSize: 12 }}>{otherMode}</Text>
+                </View>
+              )}
+            </View>
+            {missing.length > 0 && (
+              <Pressable onPress={() => router.push('/missing')} style={[styles.ttMissing, { backgroundColor: t.dark ? t.elevated : '#111111' }]} accessibilityRole="button">
+                <Text style={styles.ttMissingTag} numberOfLines={1}>{missing.length} MISSING</Text>
+                <Text style={styles.ttMissingText} numberOfLines={1}>
+                  {[missing[0].cls?.name && (all.find((c) => c.id === missing[0].classId)?.title ?? missing[0].cls?.name), missing[0].name].filter(Boolean).join(' · ')}
+                </Text>
+                <Text style={styles.ttMissingText}>→</Text>
+              </Pressable>
+            )}
+            <Text style={{ color: t.muted, fontSize: 12, marginTop: 10 }}>Updated {timeAgo(fetchedAt)}</Text>
+          </View>
+        )}
         <View style={layoutStyles[layout].list}>
           <View style={layout === 'compact' ? [styles.compactBox, { backgroundColor: t.card }] : layoutStyles[layout].inner}>
             {visible.map((c, i) => (
@@ -167,6 +220,8 @@ export default function GradesScreen() {
           </View>
         </View>
       </ScrollView>
+
+      {timetable && !customizing && <NextClassStrip classes={all} />}
 
       {customizing && (
         <CustomizePanel tab={tab} setTab={setTab} selected={sel} classes={visible} onDone={() => setCustomizing(false)} />
@@ -242,6 +297,31 @@ function ClassItem(p: ItemProps) {
     );
   }
 
+  if (layout === 'timetable') {
+    const meta = sub || [c.teacher, c.room && `Rm ${c.room}`].filter(Boolean).join(' · ');
+    return (
+      <Pressable {...press} style={({ pressed }) => [styles.tt, { borderTopColor: t.text }, fade(pressed)]}>
+        <View style={[styles.ttBadge, { backgroundColor: c.swatch }]}>
+          <Text narrow style={[styles.ttBadgeText, { color: c.ink }]}>{c.period ?? '·'}</Text>
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Text narrow style={[styles.ttName, { color: t.text }]} numberOfLines={1}>{c.title.toUpperCase()}</Text>
+            {p.updated && <View style={[styles.dot, { backgroundColor: t.accent }]} />}
+          </View>
+          {!!meta && <Text style={[styles.cardSub, { color: missing > 0 ? t.bad : t.muted }]} numberOfLines={1}>{meta}</Text>}
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={[styles.ttPct, { color: t.text }]}>
+            {main}
+            {!!second && <Text style={[styles.ttLetter, { color: letterTint ?? t.text }]}>  {second}</Text>}
+          </Text>
+          {!!arrow && <Text style={[styles.ttDelta, { color: c.trend === 'up' ? t.good : t.bad }]}>{c.trend === 'up' ? '▲ up' : '▼ down'}</Text>}
+        </View>
+      </Pressable>
+    );
+  }
+
   if (layout === 'compact') {
     return (
       <Pressable {...press} style={({ pressed }) => [styles.compact, !p.last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: t.border }, fade(pressed)]}>
@@ -296,6 +376,47 @@ function ClassItem(p: ItemProps) {
         {!!second && <Text style={[display === 'points' ? styles.sub : styles.letter, { color: c.ink }]}>{second}</Text>}
       </View>
     </Pressable>
+  );
+}
+
+const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+/** "MON DEC 14 · DAY 83 OF 180" */
+function todayLabel(firstDay: string, schoolDays: number, now = new Date()): string {
+  const date = `${DAYS[now.getDay()]} ${MONTHS[now.getMonth()]} ${now.getDate()}`;
+  const n = schoolDayNumber(now, firstDay);
+  return n != null && n <= schoolDays ? `${date} · DAY ${n} OF ${schoolDays}` : date;
+}
+
+/** The class on now, or up next today, like a departure board. Hidden outside school hours. */
+function NextClassStrip({ classes }: { classes: DisplayClass[] }) {
+  const dayTypes = useSettings((s) => s.dayTypes);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 30000);
+    return () => clearInterval(id);
+  }, []);
+  const w = useMemo(() => {
+    const today = new Date(now);
+    return classWindow(toDayPeriods(entriesForDay(today, classes, dayTypes), today), now);
+  }, [classes, dayTypes, now]);
+  const p = w.current ?? w.next;
+  if (!p) return null;
+  const c = classes.find((x) => x.id === p.classId);
+  const time = new Date(w.current ? p.end : p.start);
+  const clock = `${time.getHours() % 12 || 12}:${String(time.getMinutes()).padStart(2, '0')}`;
+  return (
+    <View style={[styles.ttNext, { paddingBottom: 12 }]} accessibilityRole="summary">
+      <Text narrow style={styles.ttNextTag}>{w.current ? 'NOW' : 'NEXT'}</Text>
+      <View style={[styles.ttNextBadge, { backgroundColor: c?.swatch ?? '#555555' }]}>
+        <Text narrow style={{ color: c?.ink ?? '#FFFFFF', fontSize: 13, fontWeight: '700' }}>{p.period}</Text>
+      </View>
+      <Text narrow style={styles.ttNextName} numberOfLines={1}>
+        {[(c?.title ?? p.name).toUpperCase(), p.room && `RM ${p.room}`].filter(Boolean).join(' · ')}
+      </Text>
+      <Text style={styles.ttNextTime}>{w.current ? `ends ${clock}` : clock}</Text>
+    </View>
   );
 }
 
@@ -398,6 +519,28 @@ const styles = StyleSheet.create({
   percent: { fontSize: 17, fontWeight: '700' },
   arrow: { fontSize: 11 },
   letter: { fontSize: 17, fontWeight: '800' },
+  ttTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 20, paddingRight: 8 },
+  ttDate: { fontSize: 13, fontWeight: '700', letterSpacing: 1.4 },
+  ttIconBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  ttHero: { paddingHorizontal: 20, paddingTop: 2, paddingBottom: 16 },
+  ttGpa: { fontSize: 88, lineHeight: 92, fontWeight: '800', letterSpacing: -3, fontVariant: ['tabular-nums'] },
+  ttGpaLabel: { fontSize: 13, fontWeight: '600', marginTop: 2 },
+  ttOther: { fontSize: 26, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  ttMissing: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 16, paddingHorizontal: 12, paddingVertical: 10 },
+  ttMissingTag: { flexShrink: 0, backgroundColor: '#FFD100', color: '#111111', fontSize: 12, fontWeight: '800', paddingHorizontal: 6, paddingVertical: 2 },
+  ttMissingText: { color: '#FFFFFF', fontSize: 14, flexShrink: 1, flexGrow: 1 },
+  tt: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 8, borderTopWidth: 1.5 },
+  ttBadge: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  ttBadgeText: { fontSize: 20, fontWeight: '700' },
+  ttName: { flexShrink: 1, fontSize: 22, fontWeight: '700', letterSpacing: 0.2 },
+  ttPct: { fontSize: 24, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  ttLetter: { fontSize: 15, fontWeight: '800' },
+  ttDelta: { fontSize: 12, fontWeight: '700' },
+  ttNext: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#111111', paddingHorizontal: 20, paddingTop: 12 },
+  ttNextTag: { color: '#FFD100', fontSize: 12, fontWeight: '700', letterSpacing: 1.2 },
+  ttNextBadge: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  ttNextName: { flex: 1, color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  ttNextTime: { color: '#FFFFFF', fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   card: { borderRadius: 16, paddingHorizontal: 16, paddingVertical: 14, gap: 10 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   chip: { width: 36, height: 36, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
@@ -438,6 +581,7 @@ const styles = StyleSheet.create({
 });
 
 const layoutStyles: Record<DashboardLayout, { list: object; inner: object }> = {
+  timetable: { list: { paddingHorizontal: 20, paddingBottom: 16 }, inner: {} },
   rows: { list: {}, inner: {} },
   cards: { list: { padding: 12 }, inner: { gap: 10 } },
   compact: { list: { padding: 12 }, inner: {} },

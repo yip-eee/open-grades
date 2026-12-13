@@ -4,7 +4,8 @@ import type React from 'react';
 // school's Aeries portal, before and after that page, it is covered by our own loading screen, so the
 // Aeries website is never seen. Once back on the portal, the grades are fetched with the new session.
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import * as Crypto from 'expo-crypto';

@@ -1,6 +1,7 @@
 // Pick your school district (or paste your portal link), then sign in on that district's portal.
 import { useMemo, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
   customDistrict,

@@ -103,9 +103,9 @@ export const defaultGpa: GpaSettings = {
 
 export const defaultSettings: Settings = {
   theme: 'system',
-  accent: '#0F766E',
-  layout: 'rows',
-  palette: 'lagoon',
+  accent: '#0039A6',
+  layout: 'timetable',
+  palette: 'transit',
   gradeColors: false,
   gradeDisplay: 'both',
   decimals: 0,
@@ -173,6 +173,15 @@ export const useSettings = create<SettingsStore>()(
         })),
       resetAll: () => set({ ...defaultSettings }),
     }),
-    { name: 'open-grades-settings', version: 1, storage: createJSONStorage(() => kv) },
+    {
+      name: 'open-grades-settings',
+      version: 2,
+      storage: createJSONStorage(() => kv),
+      // v2 added layouts and palettes. Anyone updating gets the new Timetable look; their own class colours stay.
+      migrate: (old) => {
+        const o = old as Partial<Settings>;
+        return { ...defaultSettings, ...o, layout: 'timetable', palette: 'transit', accent: !o.accent || o.accent === '#0F766E' ? defaultSettings.accent : o.accent } as SettingsStore;
+      },
+    },
   ),
 );

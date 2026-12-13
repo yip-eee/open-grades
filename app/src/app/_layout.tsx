@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
-import { AppState, Pressable, Text, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { AppState, Pressable, View } from 'react-native';
+import { Text } from '@/components/Text';
+import { SplashScreen, Stack } from 'expo-router';
+import { useFonts } from 'expo-font';
+import { FONT_ASSETS, fontFor } from '@/theme/fonts';
 import { StatusBar } from 'expo-status-bar';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { useSettings } from '@/storage/settings';
@@ -9,10 +12,24 @@ import { useAutoRefresh } from '@/sync/useAutoRefresh';
 import { PortalSession } from '@/sync/PortalSession';
 import { SsoSheet } from '@/sync/SsoSheet';
 
+SplashScreen.preventAutoHideAsync().catch(() => {});
+
 export default function RootLayout() {
   const t = useTheme();
   useAutoRefresh(); // load saved grades, then refresh on launch and when the app comes back
-  const header = { headerStyle: { backgroundColor: t.card }, headerTintColor: t.accent, headerTitleStyle: { color: t.text } };
+  // The typeface is bundled, so this takes a moment at most. On an error, carry on with the system font.
+  const [fontsLoaded, fontError] = useFonts(FONT_ASSETS);
+  const ready = fontsLoaded || !!fontError;
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  const header = {
+    headerStyle: { backgroundColor: t.card },
+    headerTintColor: t.accent,
+    headerTitleStyle: { color: t.text, fontFamily: fontFor('700'), fontWeight: 'normal' as const },
+    headerBackTitleStyle: { fontFamily: fontFor('400') },
+  };
+  if (!ready) return null;
   return (
     <>
       <StatusBar style={t.dark ? 'light' : 'dark'} />

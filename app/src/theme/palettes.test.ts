@@ -9,8 +9,8 @@ describe('palettes', () => {
     expect(normalizeHex('red')).toBeNull();
   });
 
-  it('falls back to Lagoon', () => {
-    expect(paletteColors(undefined)).toEqual(PALETTES.lagoon.colors);
+  it('falls back to Transit', () => {
+    expect(paletteColors(undefined)).toEqual(PALETTES.transit.colors);
     expect(paletteColors('neon')).toEqual(PALETTES.neon.colors);
   });
 
@@ -35,5 +35,18 @@ describe('palettes', () => {
     expect(gradeColor('A-', false)).toBe('#15803D');
     expect(gradeColor('f', true)).toBe('#F87171');
     expect(gradeColor(undefined, true)).toBeUndefined();
+  });
+});
+
+describe('theme', () => {
+  it('keeps the accent readable on every background', async () => {
+    const { makePalette } = await import('./tokens');
+    for (const mode of ['light', 'dark', 'black'] as const) {
+      for (const accent of ['#0039A6', '#D0021B', '#475569', '#FACC15']) {
+        const p = makePalette(mode, accent);
+        expect(contrast(p.accent, p.background)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast(p.bad, p.background)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
   });
 });

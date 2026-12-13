@@ -1,5 +1,6 @@
 // Grade points per letter. Turn on +/- to make A- worth less than A, and so on.
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { lettersByCutoff } from '@/core/grades';
 import { useSettings, type GpaSettings } from '@/storage/settings';
 import { useTheme } from '@/theme';

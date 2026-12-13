@@ -1,5 +1,6 @@
 // Missing work across every class.
-import { Linking, ScrollView, Text, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useTheme } from '@/theme';
 import { mailto, teacherEmail, useMissing } from '@/features/changes';

@@ -1,6 +1,7 @@
 // Settings: appearance, alerts, privacy, school calendar, accounts. Everything here is free.
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import Constants from 'expo-constants';
 import { useGrades } from '@/state/grades';
@@ -17,7 +18,7 @@ import { parseDay } from '@/components/class/weeks';
 import { LAYOUTS, PALETTES, PALETTE_IDS, paletteColors, type DashboardLayout } from '@/theme/palettes';
 import { Card, Field, ListRow, Segmented, SectionLabel, Stepper, ToggleRow } from '@/components/ui';
 
-const ACCENTS = ['#0F766E', '#2563EB', '#7C3AED', '#DB2777', '#EA580C', '#16A34A', '#475569'];
+const ACCENTS = ['#0039A6', '#D0021B', '#0F766E', '#7C3AED', '#DB2777', '#EA580C', '#475569'];
 
 // Mini pictures of each dashboard layout: [width, height, radius] of the four blocks, and how they flow.
 const LAYOUT_THUMBS: Record<DashboardLayout, { w: number; h: number; r: number; gap: number; row?: boolean }> = {
@@ -25,6 +26,7 @@ const LAYOUT_THUMBS: Record<DashboardLayout, { w: number; h: number; r: number; 
   cards: { w: 54, h: 11, r: 3, gap: 3 },
   compact: { w: 8, h: 8, r: 4, gap: 5 },
   tiles: { w: 25, h: 24, r: 6, gap: 4, row: true },
+  timetable: { w: 10, h: 10, r: 0, gap: 6 },
 };
 
 export default function SettingsScreen() {
@@ -135,7 +137,7 @@ export default function SettingsScreen() {
             ]}
           />
         </View>
-        <ToggleRow title="Colour letters by grade" subtitle="A green to F red, in the Cards and Compact layouts" value={s.gradeColors} onChange={(gradeColors) => s.update({ gradeColors })} />
+        <ToggleRow title="Colour letters by grade" subtitle="A green to F red, in the Timetable, Cards and Compact layouts" value={s.gradeColors} onChange={(gradeColors) => s.update({ gradeColors })} />
         <ListRow title="Decimal places" right={<Stepper value={s.decimals} min={0} max={2} onChange={(v) => s.update({ decimals: v as 0 | 1 | 2 })} />} />
         <ListRow last title="Reset appearance to defaults" tone="accent" onPress={s.resetAppearance} />
       </Card>
@@ -246,8 +248,8 @@ const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '600' },
   swatches: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },
   swatch: { width: 36, height: 36, borderRadius: 18 },
-  layouts: { flexDirection: 'row', gap: 8 },
-  layout: { flex: 1, alignItems: 'center', gap: 6, borderRadius: 12, borderWidth: 2, paddingVertical: 8 },
+  layouts: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  layout: { flexBasis: '30%', flexGrow: 1, alignItems: 'center', gap: 6, borderRadius: 12, borderWidth: 2, paddingVertical: 8 },
   thumb: { width: 54, height: 56, flexWrap: 'wrap', alignContent: 'flex-start' },
   paletteRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   paletteDot: { width: 16, height: 16, borderRadius: 8 },

@@ -5,7 +5,7 @@ import type { SchoolClass } from '@/core/types';
 import { useGrades } from '@/state/grades';
 import { useSettings, type ClassPrefs } from '@/storage/settings';
 
-export const CLASS_COLORS = PALETTES.lagoon.colors;
+export const CLASS_COLORS = PALETTES.transit.colors;
 
 /** Swatches for the colour pickers: deep colours first, then the light and bright ones. */
 export const SWATCHES = [

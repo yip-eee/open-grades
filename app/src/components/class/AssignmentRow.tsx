@@ -1,6 +1,8 @@
 // One assignment on the class screen. In calculator mode a selected row grows a slider and score tools.
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { useClassInk, type ClassInk } from './ink';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import type { Assignment } from '@/core/types';
 import { Slider } from '@/components/Slider';
 import { NumberPad } from '@/components/NumberPad';
@@ -41,6 +43,8 @@ export function AssignmentRow({
   onDrop?(): void;
   onReset?(): void;
 }) {
+  const ink = useClassInk();
+  const styles = useMemo(() => makeStyles(ink), [ink]);
   const s = scoreText(a);
   const [typing, setTyping] = useState(false);
   const max = a.maxPoints ?? 10;
@@ -72,7 +76,7 @@ export function AssignmentRow({
 
       {calc && selected && (
         <View style={styles.tools}>
-          <Slider value={a.points ?? 0} max={max} step={max >= 50 ? 1 : 0.5} color="#FFFFFF" onChange={(v) => onScore?.(v, max)} />
+          <Slider value={a.points ?? 0} max={max} step={max >= 50 ? 1 : 0.5} color={ink.mark} track={ink.line} onChange={(v) => onScore?.(v, max)} />
           {typing ? (
             <NumberPad
               initial={a.points != null ? String(a.points) : ''}
@@ -104,17 +108,18 @@ export function AssignmentRow({
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: 'rgba(255,255,255,0.35)' },
-  selected: { backgroundColor: 'rgba(255,255,255,0.14)' },
-  name: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+const makeStyles = (ink: ClassInk) =>
+  StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 18, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ink.line },
+  selected: { backgroundColor: ink.soft },
+  name: { color: ink.fg, fontSize: 15, fontWeight: '700' },
   strike: { textDecorationLine: 'line-through' },
   tags: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 2, gap: 6 },
-  sub: { color: 'rgba(255,255,255,0.85)', fontSize: 12 },
-  tag: { color: '#FFFFFF', fontSize: 10, fontWeight: '800', borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', borderRadius: 4, paddingHorizontal: 4, overflow: 'hidden' },
-  pct: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  sub: { color: ink.sub, fontSize: 12 },
+  tag: { color: ink.fg, fontSize: 10, fontWeight: '800', borderWidth: 1, borderColor: ink.line, borderRadius: 4, paddingHorizontal: 4, overflow: 'hidden' },
+  pct: { color: ink.fg, fontSize: 15, fontWeight: '700' },
   tools: { paddingHorizontal: 18, paddingBottom: 12, gap: 8 },
-  toolBtn: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', borderRadius: 8, paddingVertical: 7, alignItems: 'center' },
-  toolText: { color: '#FFFFFF', fontSize: 14, fontWeight: '600' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' },
+  toolBtn: { borderWidth: 1, borderColor: ink.line, borderRadius: 8, paddingVertical: 7, alignItems: 'center' },
+  toolText: { color: ink.fg, fontSize: 14, fontWeight: '600' },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: ink.mark },
 });

@@ -1,6 +1,8 @@
 // Chart view: class grade after each graded assignment, and each category's percent. Plain Views, no chart library.
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { useClassInk, type ClassInk } from './ink';
+import { StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { loadGradeHistory, type GradePoint } from '@/storage/db';
 import { classGrade, classPercent } from '@/core/grades';
 import type { Assignment, Category } from '@/core/types';
@@ -19,6 +21,8 @@ function useHistory(classId: string): GradePoint[] {
 }
 
 export function GradeChart({ classId, assignments, categories }: { classId: string; assignments: Assignment[]; categories: Category[] }) {
+  const ink = useClassInk();
+  const styles = useMemo(() => makeStyles(ink), [ink]);
   const history = useHistory(classId);
   const dated = assignments
     .filter((a) => a.points != null && (a.gradedDate ?? a.dueDate))
@@ -82,6 +86,8 @@ export function GradeChart({ classId, assignments, categories }: { classId: stri
 
 /** Grade at each refresh, as a row of dots joined by height. */
 function HistoryLine({ points }: { points: GradePoint[] }) {
+  const ink = useClassInk();
+  const styles = useMemo(() => makeStyles(ink), [ink]);
   const recent = points.slice(-40);
   const vals = recent.map((p) => p.percent);
   const lo = Math.floor(Math.min(...vals)) - 1;
@@ -112,19 +118,20 @@ function HistoryLine({ points }: { points: GradePoint[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  point: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#FFFFFF', alignSelf: 'center', marginTop: -3 },
-  h: { color: '#FFFFFF', fontWeight: '800', fontSize: 15, marginBottom: 10 },
-  note: { color: '#FFFFFF', padding: 24, textAlign: 'center' },
+const makeStyles = (ink: ClassInk) =>
+  StyleSheet.create({
+  point: { width: 6, height: 6, borderRadius: 3, backgroundColor: ink.mark, alignSelf: 'center', marginTop: -3 },
+  h: { color: ink.fg, fontWeight: '800', fontSize: 15, marginBottom: 10 },
+  note: { color: ink.fg, padding: 24, textAlign: 'center' },
   plot: { flexDirection: 'row', height: 170 },
   axis: { justifyContent: 'space-between', paddingRight: 6 },
-  tick: { color: 'rgba(255,255,255,0.8)', fontSize: 11 },
-  bars: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 2, borderLeftWidth: 1, borderBottomWidth: 1, borderColor: 'rgba(255,255,255,0.5)' },
+  tick: { color: ink.sub, fontSize: 11 },
+  bars: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', gap: 2, borderLeftWidth: 1, borderBottomWidth: 1, borderColor: ink.line },
   barSlot: { flex: 1, height: '100%', justifyContent: 'flex-end' },
-  bar: { backgroundColor: 'rgba(255,255,255,0.85)', borderTopLeftRadius: 2, borderTopRightRadius: 2 },
+  bar: { backgroundColor: ink.mark, borderTopLeftRadius: 2, borderTopRightRadius: 2 },
   dates: { flexDirection: 'row', justifyContent: 'space-between', marginLeft: 34, marginTop: 4 },
   catRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
-  catName: { color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
-  track: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.25)' },
-  fill: { height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' },
+  catName: { color: ink.fg, fontSize: 13, fontWeight: '600' },
+  track: { height: 8, borderRadius: 4, backgroundColor: ink.soft },
+  fill: { height: 8, borderRadius: 4, backgroundColor: ink.mark },
 });

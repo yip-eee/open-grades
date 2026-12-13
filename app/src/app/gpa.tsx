@@ -1,6 +1,7 @@
 // GPA estimate: unweighted, weighted and UC, from this term's grades plus any past courses you add.
 // Tap a course to try a different grade, change its credits, or say how it counts.
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { GpaMode } from '@/core/grades';

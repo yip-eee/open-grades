@@ -8,8 +8,8 @@ import type { ScheduleEntry } from '@/core/types';
 
 import { PALETTES } from '@/theme/palettes';
 
-/** The default (Lagoon) class colours, used when no palette is passed. */
-export const WIDGET_CLASS_COLORS = PALETTES.lagoon.colors;
+/** The default (Transit) class colours, used when no palette is passed. */
+export const WIDGET_CLASS_COLORS = PALETTES.transit.colors;
 
 export const MASK = '•••';
 export const URL_SCHEME = 'opengrades://';

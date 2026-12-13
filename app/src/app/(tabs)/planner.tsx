@@ -1,7 +1,8 @@
 // Planner: a week strip, each day's bell schedule with your classes, your own events,
 // and an Upcoming list of assignments that are due soon.
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { Assignment } from '@/core/types';

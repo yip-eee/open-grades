@@ -1,6 +1,7 @@
 // Add a mock assignment, and work out "what do I need?" for a target grade or a final exam.
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { applyChanges, classGrade, finalExamNeeded, lettersByCutoff, scoreNeeded, whatIf, type WhatIfChange } from '@/core/grades';

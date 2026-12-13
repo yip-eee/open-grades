@@ -1,7 +1,8 @@
 // One course on the GPA screen: try a different grade, change credits, or choose how it counts.
 // Also used to add or edit a past course.
 import { useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/components/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { lettersByCutoff } from '@/core/grades';
