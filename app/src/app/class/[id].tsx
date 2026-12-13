@@ -285,7 +285,7 @@ const styles = StyleSheet.create({
   catChevron: { color: '#FFFFFF', fontSize: 20, width: 22, textAlign: 'right' },
   note: { color: '#FFFFFF', padding: 24, textAlign: 'center', opacity: 0.9 },
   calcBar: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingTop: 14, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 18, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.6)' },
-  dropBtn: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3, marginRight: 10 },
+  dropBtn: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.8)', borderRadius: 4, paddingHorizontal: 8, paddingVertical: 3, marginRight: 10 },
   dropText: { color: '#FFFFFF', fontSize: 12, fontWeight: '600' },
   needRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 16, marginTop: 20, marginHorizontal: 18 },
   calcText: { color: '#FFFFFF', fontSize: 22, fontWeight: '700' },

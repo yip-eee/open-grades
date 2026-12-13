@@ -81,7 +81,7 @@ function PrivacyLock() {
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.background, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
       <Text style={{ color: t.text, fontSize: 20, fontWeight: '700' }}>Open Grades is locked</Text>
-      <Pressable onPress={unlock} style={{ backgroundColor: t.accent, borderRadius: 12, paddingHorizontal: 24, paddingVertical: 12 }}>
+      <Pressable onPress={unlock} style={{ backgroundColor: t.accent, borderRadius: 4, paddingHorizontal: 24, paddingVertical: 12 }}>
         <Text style={{ color: t.onAccent, fontWeight: '700', fontSize: 16 }}>Unlock</Text>
       </Pressable>
     </View>

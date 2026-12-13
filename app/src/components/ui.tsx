@@ -20,7 +20,7 @@ export function SectionLabel({ children, right }: { children: ReactNode; right?:
   const t = useTheme();
   return (
     <View style={styles.sectionRow}>
-      <Text style={[styles.section, { color: t.muted }]}>{children}</Text>
+      <Text narrow style={[styles.section, { color: t.muted }]}>{children}</Text>
       {right}
     </View>
   );
@@ -67,7 +67,7 @@ export function ListRow({
 
 export function ToggleRow({ title, subtitle, value, onChange, last }: { title: string; subtitle?: string; value: boolean; onChange(v: boolean): void; last?: boolean }) {
   const t = useTheme();
-  return <ListRow title={title} subtitle={subtitle} last={last} right={<Switch value={value} onValueChange={onChange} trackColor={{ true: t.accent }} />} />;
+  return <ListRow title={title} subtitle={subtitle} last={last} right={<Switch value={value} onValueChange={onChange} trackColor={{ true: t.accent, false: t.border }} thumbColor="#FFFFFF" ios_backgroundColor={t.border} />} />;
 }
 
 export function Segmented<T extends string>({
@@ -179,9 +179,9 @@ export function Empty({ title, text }: { title: string; text?: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginHorizontal: 16, marginBottom: 16 },
+  card: { borderRadius: 4, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden', marginHorizontal: 16, marginBottom: 16 },
   sectionRow: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginHorizontal: 20, marginTop: 8, marginBottom: 6 },
-  section: { fontSize: 13, fontWeight: '600', letterSpacing: 0.4, textTransform: 'uppercase' },
+  section: { fontSize: 13, fontWeight: '700', letterSpacing: 1.2, textTransform: 'uppercase' },
   // Wraps: when the right-hand control doesn't fit beside the title (small phones, large text),
   // it drops onto its own line instead of squeezing the title into one word per line.
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', minHeight: 48, paddingHorizontal: 16, paddingVertical: 10, columnGap: 10, rowGap: 6 },
@@ -191,10 +191,10 @@ const styles = StyleSheet.create({
   rowSub: { fontSize: 13, marginTop: 2 },
   rowRight: { fontSize: 15 },
   chevron: { fontSize: 22, marginLeft: 2 },
-  seg: { flexDirection: 'row', borderRadius: 10, padding: 3 },
-  segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 4, borderRadius: 8 },
+  seg: { flexDirection: 'row', borderRadius: 4, padding: 3 },
+  segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 7, paddingHorizontal: 4, borderRadius: 2 },
   segText: { fontSize: 14 },
-  button: { borderRadius: 12, paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center' },
+  button: { borderRadius: 4, paddingVertical: 13, paddingHorizontal: 18, alignItems: 'center' },
   buttonText: { fontSize: 16, fontWeight: '700' },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   stepBtn: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

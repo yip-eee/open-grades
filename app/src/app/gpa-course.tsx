@@ -100,5 +100,5 @@ export default function GpaCourseScreen() {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16, marginBottom: 16 },
-  chip: { borderWidth: 1, borderRadius: 16, minWidth: 44, alignItems: 'center', paddingHorizontal: 10, paddingVertical: 7 },
+  chip: { borderWidth: 1, borderRadius: 4, minWidth: 44, alignItems: 'center', paddingHorizontal: 10, paddingVertical: 7 },
 });

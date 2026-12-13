@@ -53,9 +53,9 @@ const makeStyles = (ink: ClassInk) =>
   value: { color: ink.fg, fontSize: 28, fontWeight: '800' },
   max: { color: ink.sub, fontSize: 15, marginLeft: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  key: { width: '32%', flexGrow: 1, paddingVertical: 10, borderRadius: 8, backgroundColor: ink.soft, alignItems: 'center' },
+  key: { width: '32%', flexGrow: 1, paddingVertical: 10, borderRadius: 4, backgroundColor: ink.soft, alignItems: 'center' },
   keyText: { color: ink.fg, fontSize: 20, fontWeight: '600' },
-  action: { borderWidth: 1, borderColor: ink.line, borderRadius: 8, paddingVertical: 8, alignItems: 'center' },
+  action: { borderWidth: 1, borderColor: ink.line, borderRadius: 4, paddingVertical: 8, alignItems: 'center' },
   primary: { backgroundColor: ink.mark },
   actionText: { color: ink.fg, fontSize: 14, fontWeight: '700' },
 });

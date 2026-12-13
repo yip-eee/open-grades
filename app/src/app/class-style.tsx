@@ -122,14 +122,14 @@ export default function ClassStyleScreen() {
 }
 
 const styles = StyleSheet.create({
-  preview: { marginHorizontal: 16, marginTop: 4, marginBottom: 16, borderRadius: 16, minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14 },
+  preview: { marginHorizontal: 16, marginTop: 4, marginBottom: 16, borderRadius: 4, minHeight: 76, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14 },
   previewName: { fontSize: 17, fontWeight: '800' },
   previewSub: { fontSize: 12, marginTop: 2, opacity: 0.88 },
   input: { fontSize: 17, paddingHorizontal: 16, paddingVertical: 14 },
   help: { fontSize: 13, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, justifyContent: 'center' },
-  swatch: { width: 40, height: 40, borderRadius: 20 },
+  swatch: { width: 40, height: 40, borderRadius: 2 },
   hexRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth },
-  hexPreview: { width: 28, height: 28, borderRadius: 8, borderWidth: StyleSheet.hairlineWidth },
+  hexPreview: { width: 28, height: 28, borderRadius: 4, borderWidth: StyleSheet.hairlineWidth },
   hexInput: { flex: 1, fontSize: 16, paddingVertical: 8, fontVariant: ['tabular-nums'] },
 });

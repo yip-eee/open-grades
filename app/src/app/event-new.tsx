@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   arrow: { fontSize: 22, fontWeight: '600' },
   // Fixed width: a TextInput with no width can claim the whole row on some platforms and squeeze the label.
-  time: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6, fontSize: 15, width: 84, textAlign: 'center' },
+  time: { borderRadius: 4, paddingHorizontal: 10, paddingVertical: 6, fontSize: 15, width: 84, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  chip: { borderWidth: 1, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+  chip: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5 },
 });

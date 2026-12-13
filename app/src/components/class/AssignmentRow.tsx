@@ -65,7 +65,7 @@ export function AssignmentRow({
             {a.missing && <Text style={styles.tag}>MISSING</Text>}
             {mock && <Text style={styles.tag}>MOCK</Text>}
             {edited && !mock && <Text style={styles.tag}>EDITED</Text>}
-            {a.comment && !calc && <Text style={styles.sub}> · 💬</Text>}
+            {a.comment && !calc && <Text style={styles.tag}>NOTE</Text>}
           </View>
         </View>
         <View style={{ alignItems: 'flex-end' }}>
@@ -119,7 +119,7 @@ const makeStyles = (ink: ClassInk) =>
   tag: { color: ink.fg, fontSize: 10, fontWeight: '800', borderWidth: 1, borderColor: ink.line, borderRadius: 4, paddingHorizontal: 4, overflow: 'hidden' },
   pct: { color: ink.fg, fontSize: 15, fontWeight: '700' },
   tools: { paddingHorizontal: 18, paddingBottom: 12, gap: 8 },
-  toolBtn: { borderWidth: 1, borderColor: ink.line, borderRadius: 8, paddingVertical: 7, alignItems: 'center' },
+  toolBtn: { borderWidth: 1, borderColor: ink.line, borderRadius: 4, paddingVertical: 7, alignItems: 'center' },
   toolText: { color: ink.fg, fontSize: 14, fontWeight: '600' },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: ink.mark },
 });

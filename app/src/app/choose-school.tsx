@@ -125,7 +125,7 @@ export default function ChooseSchoolScreen() {
 
 const styles = StyleSheet.create({
   searchWrap: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
-  input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
+  input: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
   block: { padding: 14, gap: 8 },
   help: { fontSize: 13, lineHeight: 18 },
   rowCard: { marginBottom: 6 },
