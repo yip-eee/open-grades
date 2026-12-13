@@ -7,14 +7,15 @@ import type { GpaWidgetProps } from '../model';
 const GpaWidget = (props: GpaWidgetProps, env: WidgetEnvironment) => {
   'widget';
   const dark = env.colorScheme === 'dark';
-  const bg = dark ? '#16181D' : '#FFFFFF';
+  const bg = dark ? '#0E0E0E' : '#FFFFFF';
+  const ink = dark ? '#F4F4F4' : '#111111';
   const fg = dark ? '#F4F4F5' : '#18181B';
-  const muted = dark ? '#9CA3AF' : '#6B7280';
+  const muted = dark ? '#A3A3A3' : '#5C5C5C';
   const other = props.primaryLabel === 'Unweighted' ? `Weighted ${props.weighted}` : `Unweighted ${props.unweighted}`;
 
   return (
     <Column modifiers={[fillMaxSize(), background(bg), cornerRadius(20), paddingAll(14), openURL('opengrades://gpa')]}>
-      <Text color={(dark && props.accentDark) || props.accent} style={{ fontSize: 12, fontWeight: 'bold' }}>GPA</Text>
+      <Text color={ink} style={{ fontSize: 12, fontWeight: 'bold' }}>GPA</Text>
       <Spacer modifiers={[height(6)]} />
       <Row verticalAlignment="center">
         <CircularProgressIndicator

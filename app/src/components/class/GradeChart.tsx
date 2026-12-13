@@ -40,7 +40,7 @@ export function GradeChart({ classId, assignments, categories }: { classId: stri
   return (
     <View style={{ padding: 18, gap: 22 }}>
       <View>
-        <Text style={styles.h}>Grade over time</Text>
+        <Text narrow style={styles.h}>GRADE OVER TIME</Text>
         <View style={styles.plot}>
           <View style={styles.axis}>
             <Text style={styles.tick}>{hi}%</Text>
@@ -64,7 +64,7 @@ export function GradeChart({ classId, assignments, categories }: { classId: stri
       {history.length >= 2 && <HistoryLine points={history} />}
 
       <View style={{ gap: 10 }}>
-        <Text style={styles.h}>By category</Text>
+        <Text narrow style={styles.h}>BY CATEGORY</Text>
         {breakdown.map((c) => (
           <View key={c.name}>
             <View style={styles.catRow}>
@@ -120,8 +120,8 @@ function HistoryLine({ points }: { points: GradePoint[] }) {
 
 const makeStyles = (ink: ClassInk) =>
   StyleSheet.create({
-  point: { width: 6, height: 6, borderRadius: 3, backgroundColor: ink.mark, alignSelf: 'center', marginTop: -3 },
-  h: { color: ink.fg, fontWeight: '800', fontSize: 15, marginBottom: 10 },
+  point: { width: 6, height: 6, backgroundColor: ink.mark, alignSelf: 'center', marginTop: -3 },
+  h: { color: ink.fg, fontWeight: '700', fontSize: 14, letterSpacing: 1.2, marginBottom: 10 },
   note: { color: ink.fg, padding: 24, textAlign: 'center' },
   plot: { flexDirection: 'row', height: 170 },
   axis: { justifyContent: 'space-between', paddingRight: 6 },
@@ -132,6 +132,6 @@ const makeStyles = (ink: ClassInk) =>
   dates: { flexDirection: 'row', justifyContent: 'space-between', marginLeft: 34, marginTop: 4 },
   catRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
   catName: { color: ink.fg, fontSize: 13, fontWeight: '600' },
-  track: { height: 8, borderRadius: 4, backgroundColor: ink.soft },
-  fill: { height: 8, borderRadius: 4, backgroundColor: ink.mark },
+  track: { height: 8, borderRadius: 2, backgroundColor: ink.soft },
+  fill: { height: 8, borderRadius: 2, backgroundColor: ink.mark },
 });

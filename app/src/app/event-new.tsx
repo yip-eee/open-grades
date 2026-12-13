@@ -66,11 +66,11 @@ export default function NewEventScreen() {
             right={
               <View style={styles.dateRow}>
                 <Pressable onPress={() => setDay(addDays(day, -1))} hitSlop={8}>
-                  <Text style={[styles.arrow, { color: t.accent }]}>‹</Text>
+                  <Text style={[styles.arrow, { color: t.text }]}>‹</Text>
                 </Pressable>
                 <Text style={{ color: t.text, fontSize: 15 }}>{day.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })}</Text>
                 <Pressable onPress={() => setDay(addDays(day, 1))} hitSlop={8}>
-                  <Text style={[styles.arrow, { color: t.accent }]}>›</Text>
+                  <Text style={[styles.arrow, { color: t.text }]}>›</Text>
                 </Pressable>
               </View>
             }
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   arrow: { fontSize: 22, fontWeight: '600' },
   // Fixed width: a TextInput with no width can claim the whole row on some platforms and squeeze the label.
-  time: { borderRadius: 4, paddingHorizontal: 10, paddingVertical: 6, fontSize: 15, width: 84, textAlign: 'center' },
+  time: { borderRadius: 2, paddingHorizontal: 10, paddingVertical: 6, fontSize: 15, width: 84, textAlign: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  chip: { borderWidth: 1, borderRadius: 4, paddingHorizontal: 10, paddingVertical: 5 },
+  chip: { borderWidth: 1, borderRadius: 2, paddingHorizontal: 10, paddingVertical: 5 },
 });

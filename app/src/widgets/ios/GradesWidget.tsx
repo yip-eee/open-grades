@@ -22,8 +22,9 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
   'widget';
   const dark = env.colorScheme === 'dark';
   const accent = (dark && props.accentDark) || props.accent;
-  const bg = dark ? '#16181D' : '#FFFFFF';
-  const muted = dark ? '#9CA3AF' : '#6B7280';
+  const bg = dark ? '#0E0E0E' : '#FFFFFF';
+  const ink = dark ? '#F4F4F4' : '#111111';
+  const muted = dark ? '#A3A3A3' : '#5C5C5C';
   const family = env.widgetFamily ?? 'systemMedium';
   const focusId = env.configuration && env.configuration.focus ? env.configuration.focus : 'all';
   const rows = props.rows || [];
@@ -32,7 +33,7 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
   if (rows.length === 0) {
     return (
       <VStack alignment="leading" spacing={6} modifiers={[containerBackground(bg, 'widget'), widgetURL('opengrades://')]}>
-        <Text modifiers={[font({ textStyle: 'headline' }), foregroundStyle(accent)]}>Grades</Text>
+        <Text modifiers={[font({ textStyle: 'headline', weight: 'heavy' }), foregroundStyle(ink)]}>Grades</Text>
         <Text modifiers={[font({ textStyle: 'footnote' }), foregroundStyle(muted)]}>{props.empty}</Text>
       </VStack>
     );
@@ -43,23 +44,23 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
     return (
       <VStack alignment="leading" spacing={4} modifiers={[containerBackground(bg, 'widget'), widgetURL(focused.url)]}>
         <HStack spacing={6}>
-          <Image systemName="circle.fill" size={9} color={focused.color} />
+          <Image systemName="square.fill" size={9} color={focused.color} />
           <Text modifiers={[font({ textStyle: 'subheadline', weight: 'semibold' }), lineLimit(1)]}>{focused.name}</Text>
         </HStack>
         <Spacer />
-        <Text modifiers={[font({ size: 40, weight: 'bold', design: 'rounded' }), minimumScaleFactor(0.5), lineLimit(1), privacySensitive()]}>
+        <Text modifiers={[font({ size: 40, weight: 'bold' }), minimumScaleFactor(0.5), lineLimit(1), privacySensitive()]}>
           {focused.letter}
         </Text>
         <HStack spacing={4}>
-          <Text modifiers={[font({ textStyle: 'title3', weight: 'medium', design: 'rounded' }), monospacedDigit(), foregroundStyle(muted), privacySensitive()]}>
+          <Text modifiers={[font({ textStyle: 'title3', weight: 'medium' }), monospacedDigit(), foregroundStyle(muted), privacySensitive()]}>
             {focused.percent}
           </Text>
-          {focused.trend === 'up' ? <Image systemName="arrow.up.right" size={12} color="#16A34A" /> : null}
-          {focused.trend === 'down' ? <Image systemName="arrow.down.right" size={12} color="#DC2626" /> : null}
+          {focused.trend === 'up' ? <Image systemName="arrow.up.right" size={12} color="#15803D" /> : null}
+          {focused.trend === 'down' ? <Image systemName="arrow.down.right" size={12} color="#C8102E" /> : null}
         </HStack>
         <ProgressView value={focused.fraction} modifiers={[tint(focused.color)]} />
         {focused.missing > 0 ? (
-          <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle('#DC2626')]}>{`${focused.missing} missing`}</Text>
+          <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle('#C8102E')]}>{`${focused.missing} missing`}</Text>
         ) : null}
       </VStack>
     );
@@ -72,7 +73,7 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
   return (
     <VStack alignment="leading" spacing={compact ? 5 : 6} modifiers={[containerBackground(bg, 'widget'), widgetURL('opengrades://')]}>
       <HStack>
-        <Text modifiers={[font({ textStyle: 'caption', weight: 'bold' }), foregroundStyle(accent)]}>GRADES</Text>
+        <Text modifiers={[font({ textStyle: 'caption', weight: 'heavy' }), foregroundStyle(ink)]}>GRADES</Text>
         <Spacer />
         {compact ? null : <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle(muted)]}>{props.updated}</Text>}
       </HStack>
@@ -80,23 +81,23 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
         // Medium and large widgets open the tapped class; the small one ignores links and uses widgetURL.
         <Link key={r.id} destination={r.url}>
           <HStack spacing={6}>
-            <Image systemName="circle.fill" size={7} color={r.color} />
+            <Image systemName="square.fill" size={7} color={r.color} />
             <Text modifiers={[font({ textStyle: compact ? 'caption' : 'subheadline' }), lineLimit(1)]}>{r.name}</Text>
             <Spacer />
             {r.missing > 0 && !compact ? (
-              <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle('#DC2626')]}>{`${r.missing}!`}</Text>
+              <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle('#C8102E')]}>{`${r.missing}!`}</Text>
             ) : null}
             <Text
               modifiers={[
-                font({ textStyle: compact ? 'caption' : 'subheadline', weight: 'semibold', design: 'rounded' }),
+                font({ textStyle: compact ? 'caption' : 'subheadline', weight: 'semibold' }),
                 monospacedDigit(),
                 lineLimit(1),
                 privacySensitive(),
               ]}>
               {compact ? r.letter : r.grade}
             </Text>
-            {r.trend === 'up' ? <Image systemName="arrow.up" size={9} color="#16A34A" /> : null}
-            {r.trend === 'down' ? <Image systemName="arrow.down" size={9} color="#DC2626" /> : null}
+            {r.trend === 'up' ? <Image systemName="arrow.up" size={9} color="#15803D" /> : null}
+            {r.trend === 'down' ? <Image systemName="arrow.down" size={9} color="#C8102E" /> : null}
           </HStack>
         </Link>
       ))}

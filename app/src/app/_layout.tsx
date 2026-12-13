@@ -24,9 +24,9 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
   const header = {
-    headerStyle: { backgroundColor: t.card },
-    headerTintColor: t.accent,
-    headerTitleStyle: { color: t.text, fontFamily: fontFor('700'), fontWeight: 'normal' as const },
+    headerStyle: { backgroundColor: t.background },
+    headerTintColor: t.text,
+    headerTitleStyle: { color: t.text, fontFamily: fontFor('700', true), fontWeight: 'normal' as const, fontSize: 19 },
     headerBackTitleStyle: { fontFamily: fontFor('400') },
   };
   if (!ready) return null;
@@ -80,9 +80,9 @@ function PrivacyLock() {
   if (!enabled || unlocked) return null;
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: t.background, alignItems: 'center', justifyContent: 'center', gap: 16 }}>
-      <Text style={{ color: t.text, fontSize: 20, fontWeight: '700' }}>Open Grades is locked</Text>
-      <Pressable onPress={unlock} style={{ backgroundColor: t.accent, borderRadius: 4, paddingHorizontal: 24, paddingVertical: 12 }}>
-        <Text style={{ color: t.onAccent, fontWeight: '700', fontSize: 16 }}>Unlock</Text>
+      <Text narrow style={{ color: t.text, fontSize: 26, fontWeight: '700', letterSpacing: 0.5 }}>OPEN GRADES IS LOCKED</Text>
+      <Pressable onPress={unlock} style={{ backgroundColor: t.text, borderRadius: 2, paddingHorizontal: 28, paddingVertical: 13 }}>
+        <Text narrow style={{ color: t.background, fontWeight: '700', fontSize: 17, letterSpacing: 1 }}>UNLOCK</Text>
       </Pressable>
     </View>
   );

@@ -81,7 +81,7 @@ export default function ConnectScreen() {
         <BarText title="Get help" onPress={help} />
       </View>
       <ScrollView contentContainerStyle={[styles.body, READABLE, { paddingBottom: insets.bottom + 24 }]}>
-        <Text style={[styles.title, { color: t.text }]}>Connect your Aeries account</Text>
+        <Text narrow style={[styles.title, { color: t.text }]}>CONNECT YOUR AERIES ACCOUNT</Text>
         <Text style={[styles.lead, { color: t.muted }]}>Your grades, assignments and attendance, all free.</Text>
 
         <Step n={1} title="Select your school" />
@@ -147,10 +147,10 @@ export default function ConnectScreen() {
           onPress={google}
           disabled={!district || !!busy}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.google, { backgroundColor: t.card, borderColor: t.border, opacity: !district || busy ? 0.5 : pressed ? 0.7 : 1 }]}
+          style={({ pressed }) => [styles.google, { backgroundColor: 'transparent', borderColor: t.text, opacity: !district || busy ? 0.5 : pressed ? 0.7 : 1 }]}
         >
-          {busy === 'google' && <ActivityIndicator />}
-          <Text style={[styles.googleText, { color: t.text }]}>Continue with Google</Text>
+          {busy === 'google' && <ActivityIndicator color={t.text} />}
+          <Text narrow style={[styles.googleText, { color: t.text }]}>CONTINUE WITH GOOGLE</Text>
         </Pressable>
         {!district && <Text style={[styles.note, { color: t.muted, marginTop: 10 }]}>Pick your school first.</Text>}
         {error && (
@@ -188,7 +188,7 @@ function Step({ n, title }: { n: number; title: string }) {
       <View style={[styles.badge, { backgroundColor: t.text }]}>
         <Text narrow style={{ color: t.background, fontWeight: '700', fontSize: 16 }}>{n}</Text>
       </View>
-      <Text style={[styles.stepTitle, { color: t.text }]}>{title}</Text>
+      <Text narrow style={[styles.stepTitle, { color: t.text }]}>{title.toUpperCase()}</Text>
     </View>
   );
 }
@@ -205,20 +205,20 @@ function BarText({ title, onPress, small }: { title: string; onPress(): void; sm
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10 },
   body: { paddingHorizontal: 20, paddingTop: 8 },
-  title: { fontSize: 28, fontWeight: '800' },
+  title: { fontSize: 34, fontWeight: '700', lineHeight: 36 },
   lead: { fontSize: 15, marginTop: 6 },
   step: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 28, marginBottom: 10 },
   badge: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
-  stepTitle: { fontSize: 17, fontWeight: '700' },
-  picker: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingHorizontal: 14, paddingVertical: 14, gap: 8 },
+  stepTitle: { fontSize: 18, fontWeight: '700', letterSpacing: 0.6 },
+  picker: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: StyleSheet.hairlineWidth, borderRadius: 2, paddingHorizontal: 14, paddingVertical: 14, gap: 8 },
   pickerText: { fontSize: 16, flex: 1 },
   note: { fontSize: 14, lineHeight: 20 },
   input: { borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, paddingVertical: 13, fontSize: 16 },
-  inputTop: { borderTopLeftRadius: 12, borderTopRightRadius: 12 },
-  inputSolo: { borderRadius: 4, marginBottom: 12 },
-  inputBottom: { borderBottomLeftRadius: 12, borderBottomRightRadius: 12, borderTopWidth: 0 },
-  google: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: 4, paddingVertical: 13 },
-  googleText: { fontSize: 16, fontWeight: '600' },
+  inputTop: { borderTopLeftRadius: 2, borderTopRightRadius: 2 },
+  inputSolo: { borderRadius: 2, marginBottom: 12 },
+  inputBottom: { borderBottomLeftRadius: 2, borderBottomRightRadius: 2, borderTopWidth: 0 },
+  google: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, borderWidth: 1.5, borderRadius: 2, paddingVertical: 13 },
+  googleText: { fontSize: 17, fontWeight: '700', letterSpacing: 1 },
   error: { fontSize: 14, lineHeight: 20, marginTop: 12, textAlign: 'center' },
   or: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 16 },
   line: { flex: 1, height: StyleSheet.hairlineWidth },

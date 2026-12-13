@@ -116,10 +116,10 @@ const makeStyles = (ink: ClassInk) =>
   strike: { textDecorationLine: 'line-through' },
   tags: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', marginTop: 2, gap: 6 },
   sub: { color: ink.sub, fontSize: 12 },
-  tag: { color: ink.fg, fontSize: 10, fontWeight: '800', borderWidth: 1, borderColor: ink.line, borderRadius: 4, paddingHorizontal: 4, overflow: 'hidden' },
+  tag: { color: ink.fg, fontSize: 10, fontWeight: '800', borderWidth: 1, borderColor: ink.line, borderRadius: 2, paddingHorizontal: 4, overflow: 'hidden' },
   pct: { color: ink.fg, fontSize: 15, fontWeight: '700' },
   tools: { paddingHorizontal: 18, paddingBottom: 12, gap: 8 },
-  toolBtn: { borderWidth: 1, borderColor: ink.line, borderRadius: 4, paddingVertical: 7, alignItems: 'center' },
+  toolBtn: { borderWidth: 1, borderColor: ink.line, borderRadius: 2, paddingVertical: 7, alignItems: 'center' },
   toolText: { color: ink.fg, fontSize: 14, fontWeight: '600' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: ink.mark },
+  dot: { width: 8, height: 8, backgroundColor: ink.mark },
 });

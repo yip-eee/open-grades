@@ -31,7 +31,7 @@ export default function SetupAlertsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: t.background, paddingTop: insets.top + 24 }}>
       <ScrollView contentContainerStyle={[READABLE, { paddingHorizontal: 20, paddingBottom: 24 }]}>
-        <Text style={[styles.title, { color: t.text }]}>Want a heads-up when grades change?</Text>
+        <Text narrow style={[styles.title, { color: t.text }]}>WANT A HEADS-UP WHEN GRADES CHANGE?</Text>
         <Text style={[styles.lead, { color: t.muted }]}>
           We check your portal in the background and tell you when something new shows up. You can change this any time in
           Settings.
@@ -55,6 +55,6 @@ export default function SetupAlertsScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 26, fontWeight: '800' },
+  title: { fontSize: 32, fontWeight: '700', lineHeight: 34 },
   lead: { fontSize: 15, lineHeight: 21, marginTop: 10 },
 });
