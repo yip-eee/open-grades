@@ -12,7 +12,6 @@ import { addDays, dayKey } from '@/features/planner';
 import { loadDemoData } from '@/mock/demo';
 import { useAttendance } from '@/features/attendance';
 import { refresh, signOut } from '@/sync/refresh';
-import { clearWidgets } from '@/widgets';
 import { loadDistrict } from '@/storage/district';
 import { parseDay } from '@/components/class/weeks';
 import { LAYOUTS, PALETTES, PALETTE_IDS, paletteColors, type DashboardLayout } from '@/theme/palettes';
@@ -217,7 +216,7 @@ export default function SettingsScreen() {
         <ListRow title={`School: ${school ?? 'not set'}`} right={<Text style={{ color: t.accent, fontSize: 15 }}>Change</Text>} onPress={() => router.push('/choose-school')} />
         <ListRow title={classes.length ? 'Signed in to Aeries' : 'Not signed in'} subtitle={classes.length ? `${classes.length} classes` : undefined} />
         <ListRow title="Refresh grades now" tone="accent" onPress={() => refresh('pull')} />
-        <ListRow title="Add another account" tone="accent" onPress={() => router.push({ pathname: '/connect', params: { mode: 'add' } })} />
+        <ListRow title="Switch account" tone="accent" onPress={() => router.push({ pathname: '/connect', params: { mode: 'add' } })} />
         <ListRow
           last
           tone="bad"
@@ -226,8 +225,7 @@ export default function SettingsScreen() {
             if (!confirmLogout) return setConfirmLogout(true);
             useAttendance.getState().setRecords([]);
             setConfirmLogout(false);
-            signOut(); // clears the saved login, saved grades and the nudge registration
-            clearWidgets();
+            signOut(); // clears the saved login, saved grades, widgets and the nudge registration
           }}
         />
       </Card>

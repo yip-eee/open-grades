@@ -30,7 +30,11 @@ export function useAutoRefresh(): void {
       keepNudgeRegistration().catch(() => {});
     });
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void refresh('foreground');
+      if (state !== 'active') return;
+      void refresh('foreground');
+      // At most one request a day (nudge.ts keeps a marker). Without this, a phone that is only
+      // ever resumed, never relaunched, would drop off the server after 30 days.
+      keepNudgeRegistration().catch(() => {});
     });
     return () => sub.remove();
   }, []);

@@ -9,7 +9,7 @@ import { newAttendanceAlerts } from '@/core/attendance';
 import { buildSnapshot } from '@/core/snapshot';
 import { loadSnapshot, saveSnapshot, wipeAll } from '@/storage/db';
 import { loadDistrict } from '@/storage/district';
-import { clearCredentials, loadCredentials } from '@/storage/secure';
+import { clearCredentials, credentialsRejected, loadCredentials, markCredentialsRejected } from '@/storage/secure';
 import { nudgeServerUrl, useSettings } from '@/storage/settings';
 import { useGrades } from '@/state/grades';
 import { useAttendance } from '@/features/attendance';
@@ -65,6 +65,12 @@ async function doRefresh(reason: RefreshReason): Promise<RefreshResult> {
     const adapter = new AeriesAdapter(district, createFetchClient());
     if (!(await adapter.isSessionValid())) {
       if (credentials.kind !== 'password') throw new LoginError('sso');
+      // The portal already turned this password down: wait for the student to sign in again
+      // instead of sending it on every launch, background run and nudge (that can lock the account).
+      if (await credentialsRejected()) {
+        store.setStatus('needs-sign-in');
+        return { ok: false, changes: 0, error: 'login' };
+      }
       await adapter.login(credentials);
     }
     data = await adapter.fetchAll();
@@ -77,8 +83,10 @@ async function doRefresh(reason: RefreshReason): Promise<RefreshResult> {
       store.setStatus('error');
       return { ok: false, changes: 0, error: 'parse' };
     }
-    if (e.message === 'bad-password') {
-      // The password was changed on the portal. Ask once; don't keep retrying a wrong password.
+    if (e.message === 'bad-password' || e.message === 'locked') {
+      // The password was changed on the portal, or the account is locked. Ask once; never retry
+      // it by itself (not here, and not through the web view below).
+      await markCredentialsRejected().catch(() => {});
       store.setStatus('needs-sign-in');
       return { ok: false, changes: 0, error: 'login' };
     }
@@ -95,7 +103,13 @@ async function doRefresh(reason: RefreshReason): Promise<RefreshResult> {
     }
   }
 
-  const changes = await commit(data, background);
+  let changes: number;
+  try {
+    changes = await commit(data, background);
+  } catch {
+    store.setStatus('error'); // saving failed: don't leave the screens stuck on "syncing"
+    return { ok: false, changes: 0, error: 'parse' };
+  }
   lastRefreshAt = Date.now();
   store.setStatus('idle');
   return { ok: true, changes };
@@ -133,8 +147,20 @@ export async function signOut(): Promise<void> {
     }
   }
   await clearCredentials();
+  await clearLocalData();
+}
+
+/** Forgets every saved grade on this phone, on screen and in the widgets. Keeps the sign-in. */
+export async function clearLocalData(): Promise<void> {
   await wipeAll();
   useGrades.getState().clear();
   useAttendance.getState().setRecords([]);
   lastRefreshAt = 0;
+  try {
+    // Grades on the Home and Lock Screen go too (changing school signs out without Settings).
+    const { clearWidgets } = await import('@/widgets');
+    await clearWidgets();
+  } catch {
+    // no widgets on this platform
+  }
 }

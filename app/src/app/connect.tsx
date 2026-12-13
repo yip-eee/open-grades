@@ -1,7 +1,7 @@
 // First-run setup: the same two steps as Gradekit's "Connect Aeries" screen.
 // 1. Pick your school. 2. Enter your Aeries email and password, or sign in with Google.
 // The Aeries website is never shown: src/sync/login.ts talks to the portal behind the scenes.
-// Shown when nobody is signed in, and from Settings > Add another account (with a Cancel button).
+// Shown when nobody is signed in, and from Settings > Switch account (with a Cancel button).
 import type React from 'react';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';

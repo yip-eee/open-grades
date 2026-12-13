@@ -194,7 +194,8 @@ export function portalErrorText(html: string): string | undefined {
   return text || undefined;
 }
 
-function termName(code: string): string {
+/** "F" -> "Fall". Unknown codes are shown as they are. */
+export function termName(code: string): string {
   const names: Record<string, string> = { F: 'Fall', S: 'Spring', W: 'Winter', Y: 'Year' };
   return names[code.toUpperCase()] ?? (code || 'Current term');
 }

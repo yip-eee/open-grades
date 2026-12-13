@@ -1,6 +1,6 @@
 // Collects what the portal web view sends (summary JSON, then one gradebook page per class)
 // into the same shape the HTTP adapter returns.
-import type { PortalData } from './index';
+import { termName, type PortalData } from './index';
 import { parseAttendancePage } from './attendance';
 import { parseClassSummary, parseGradebookDetails, parseRecentAttendance, termCodeOf } from './parse';
 
@@ -12,7 +12,7 @@ export class WebPortalCollector {
     const termId = termCodeOf(json) ?? '';
     const classes = parseClassSummary(json, termId);
     this.data = {
-      terms: [{ id: termId, name: termId || 'Current term', current: true }],
+      terms: [{ id: termId, name: termName(termId), current: true }],
       classes,
       details: {},
       failedClassIds: classes.map((c) => c.id), // removed as each gradebook arrives
