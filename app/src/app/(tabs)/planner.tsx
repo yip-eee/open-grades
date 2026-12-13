@@ -189,7 +189,7 @@ function DayList({ from, today }: { from: Date; today: Date }) {
                     <Text narrow style={[styles.className, { color: t.text }]} numberOfLines={1}>{(c?.title ?? e.name).toUpperCase()}</Text>
                     {!!e.room && <Text style={[styles.classMeta, { color: t.muted }]}>Room {e.room}</Text>}
                   </View>
-                  <Text style={[styles.classTime, { color: t.text }]}>{e.start}–{e.end}</Text>
+                  <Text style={[styles.classTime, { color: t.text }]}>{timeLabel(e.start)}–{timeLabel(e.end)}</Text>
                 </Pressable>
               );
             })}
@@ -240,7 +240,7 @@ function Upcoming({ today }: { today: Date }) {
 
   return (
     <ScrollView style={{ flex: 1 }}>
-      <Text narrow style={[styles.bigTitle, { color: t.text }]}>UPCOMING</Text>
+      <View style={{ height: 12 }} />
       {groups.length === 0 && <Empty title="Nothing due" text="Assignments with a future due date show up here." />}
       {groups.map((g) => (
         <View key={g.title}>

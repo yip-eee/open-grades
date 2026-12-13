@@ -14,6 +14,10 @@ import { SsoSheet } from '@/sync/SsoSheet';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
+// Deep links (widget taps, opengrades://gpa) open on top of the tabs instead of becoming the first
+// screen of the stack, so modals present as modals and Back returns to the dashboard.
+export const unstable_settings = { anchor: '(tabs)' };
+
 export default function RootLayout() {
   const t = useTheme();
   useAutoRefresh(); // load saved grades, then refresh on launch and when the app comes back
@@ -28,6 +32,9 @@ export default function RootLayout() {
     headerTintColor: t.text,
     headerTitleStyle: { color: t.text, fontFamily: fontFor('700', true), fontWeight: 'normal' as const, fontSize: 19 },
     headerBackTitleStyle: { fontFamily: fontFor('400') },
+    // iOS uses view-controller-based status bar appearance, so the stack sets it, following the
+    // app's theme rather than the phone's (Light theme on a dark-mode phone needs dark text).
+    statusBarStyle: (t.dark ? 'light' : 'dark') as 'light' | 'dark',
   };
   if (!ready) return null;
   return (

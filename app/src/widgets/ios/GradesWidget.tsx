@@ -1,16 +1,21 @@
 // iOS home screen grades widget (small, medium, large). SwiftUI through Expo UI.
 // The layout function runs in the widget's own runtime: no imports or outside values inside it,
 // everything comes in through props (built by ../model.ts).
-import { HStack, Image, Link, ProgressView, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+// Looks like the app's Timetable dashboard: numbered period squares, Archivo Narrow capitals, ink rules.
+// The Archivo fonts are bundled into the widget extension by plugins/withWidgetFonts.js.
+import { HStack, Link, Rectangle, Spacer, Text, VStack } from '@expo/ui/swift-ui';
 import {
+  background,
   containerBackground,
   font,
   foregroundStyle,
+  frame,
+  kerning,
   lineLimit,
   minimumScaleFactor,
   monospacedDigit,
+  padding,
   privacySensitive,
-  tint,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
@@ -21,88 +26,118 @@ export type GradesWidgetConfig = { focus: string };
 const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWidgetConfig>) => {
   'widget';
   const dark = env.colorScheme === 'dark';
-  const accent = (dark && props.accentDark) || props.accent;
   const bg = dark ? '#0E0E0E' : '#FFFFFF';
   const ink = dark ? '#F4F4F4' : '#111111';
   const muted = dark ? '#A3A3A3' : '#5C5C5C';
+  const line = dark ? '#3A3A3A' : '#D9D9D9';
+  const good = dark ? '#4ADE80' : '#15803D';
+  const bad = dark ? '#F87171' : '#C8102E';
   const family = env.widgetFamily ?? 'systemMedium';
   const focusId = env.configuration && env.configuration.focus ? env.configuration.focus : 'all';
   const rows = props.rows || [];
   const focused = focusId !== 'all' ? rows.find((r) => r.id === focusId) : undefined;
 
+  const header = (title: string, right: string) => (
+    <VStack alignment="leading" spacing={5}>
+      <HStack>
+        <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 12 }), kerning(1.2), foregroundStyle(ink)]}>{title}</Text>
+        <Spacer />
+        <Text modifiers={[font({ family: 'ArchivoNarrow-SemiBold', size: 12 }), foregroundStyle(muted)]}>{right}</Text>
+      </HStack>
+      <Rectangle modifiers={[frame({ maxWidth: 10000, minHeight: 1.5, maxHeight: 1.5 }), foregroundStyle(ink)]} />
+    </VStack>
+  );
+
   if (rows.length === 0) {
     return (
-      <VStack alignment="leading" spacing={6} modifiers={[containerBackground(bg, 'widget'), widgetURL('opengrades://')]}>
-        <Text modifiers={[font({ textStyle: 'headline', weight: 'heavy' }), foregroundStyle(ink)]}>Grades</Text>
-        <Text modifiers={[font({ textStyle: 'footnote' }), foregroundStyle(muted)]}>{props.empty}</Text>
+      <VStack alignment="leading" spacing={8} modifiers={[containerBackground(bg, 'widget'), widgetURL('opengrades://')]}>
+        {header('GRADES', '')}
+        <Text modifiers={[font({ family: 'Archivo-Regular', size: 13 }), foregroundStyle(muted)]}>{props.empty}</Text>
+        <Spacer />
       </VStack>
     );
   }
 
-  // One class, big: shown when the student picked a class while editing the widget.
+  // One class, big, on its own colour: shown when the student picked a class while editing the widget.
   if (focused) {
     return (
-      <VStack alignment="leading" spacing={4} modifiers={[containerBackground(bg, 'widget'), widgetURL(focused.url)]}>
-        <HStack spacing={6}>
-          <Image systemName="square.fill" size={9} color={focused.color} />
-          <Text modifiers={[font({ textStyle: 'subheadline', weight: 'semibold' }), lineLimit(1)]}>{focused.name}</Text>
+      <VStack alignment="leading" spacing={2} modifiers={[containerBackground(focused.color, 'widget'), widgetURL(focused.url)]}>
+        <HStack>
+          <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 12 }), kerning(1.2), foregroundStyle(focused.ink)]}>
+            {focused.period ? `PERIOD ${focused.period}` : 'CLASS'}
+          </Text>
+          <Spacer />
+          {focused.trend === 'up' ? <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 12 }), foregroundStyle(focused.ink)]}>▲ UP</Text> : null}
+          {focused.trend === 'down' ? <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 12 }), foregroundStyle(focused.ink)]}>▼ DOWN</Text> : null}
         </HStack>
-        <Spacer />
-        <Text modifiers={[font({ size: 40, weight: 'bold' }), minimumScaleFactor(0.5), lineLimit(1), privacySensitive()]}>
-          {focused.letter}
+        <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 21 }), foregroundStyle(focused.ink), lineLimit(2), minimumScaleFactor(0.7)]}>
+          {focused.name.toUpperCase()}
         </Text>
-        <HStack spacing={4}>
-          <Text modifiers={[font({ textStyle: 'title3', weight: 'medium' }), monospacedDigit(), foregroundStyle(muted), privacySensitive()]}>
+        <Spacer />
+        <HStack alignment="lastTextBaseline">
+          <Text modifiers={[font({ family: 'Archivo-Bold', size: 42 }), kerning(-1.5), monospacedDigit(), foregroundStyle(focused.ink), lineLimit(1), minimumScaleFactor(0.5), privacySensitive()]}>
             {focused.percent}
           </Text>
-          {focused.trend === 'up' ? <Image systemName="arrow.up.right" size={12} color="#15803D" /> : null}
-          {focused.trend === 'down' ? <Image systemName="arrow.down.right" size={12} color="#C8102E" /> : null}
+          <Spacer />
+          <Text modifiers={[font({ family: 'Archivo-ExtraBold', size: 30 }), foregroundStyle(focused.ink), privacySensitive()]}>{focused.letter}</Text>
         </HStack>
-        <ProgressView value={focused.fraction} modifiers={[tint(focused.color)]} />
         {focused.missing > 0 ? (
-          <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle('#C8102E')]}>{`${focused.missing} missing`}</Text>
+          <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 11 }), kerning(0.8), foregroundStyle('#111111'), padding({ horizontal: 5, vertical: 1 }), background('#FFD100')]}>
+            {`${focused.missing} MISSING`}
+          </Text>
         ) : null}
       </VStack>
     );
   }
 
-  const limit = family === 'systemSmall' ? 4 : family === 'systemLarge' || family === 'systemExtraLarge' ? 9 : 4;
-  const shown = rows.slice(0, limit);
   const compact = family === 'systemSmall';
+  const large = family === 'systemLarge' || family === 'systemExtraLarge';
+  const shown = rows.slice(0, large ? 7 : 4);
+  const missing = rows.reduce((n, r) => n + r.missing, 0);
 
   return (
-    <VStack alignment="leading" spacing={compact ? 5 : 6} modifiers={[containerBackground(bg, 'widget'), widgetURL('opengrades://')]}>
-      <HStack>
-        <Text modifiers={[font({ textStyle: 'caption', weight: 'heavy' }), foregroundStyle(ink)]}>GRADES</Text>
-        <Spacer />
-        {compact ? null : <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle(muted)]}>{props.updated}</Text>}
-      </HStack>
-      {shown.map((r) => (
+    <VStack alignment="leading" spacing={0} modifiers={[containerBackground(bg, 'widget'), widgetURL('opengrades://')]}>
+      {header('GRADES', compact ? props.updated.replace('Updated ', '') : props.updated)}
+      {large && missing > 0 ? (
+        <HStack spacing={8} modifiers={[padding({ horizontal: 9, vertical: 6 }), background(dark ? '#262626' : '#111111'), padding({ top: 8 })]}>
+          <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 11 }), kerning(0.8), foregroundStyle('#111111'), padding({ horizontal: 5, vertical: 1 }), background('#FFD100')]}>
+            {`${missing} MISSING`}
+          </Text>
+          <Text modifiers={[font({ family: 'Archivo-SemiBold', size: 12 }), foregroundStyle('#FFFFFF'), lineLimit(1)]}>Open the app to see what's missing</Text>
+          <Spacer />
+        </HStack>
+      ) : null}
+      {shown.map((r, i) => (
         // Medium and large widgets open the tapped class; the small one ignores links and uses widgetURL.
         <Link key={r.id} destination={r.url}>
-          <HStack spacing={6}>
-            <Image systemName="square.fill" size={7} color={r.color} />
-            <Text modifiers={[font({ textStyle: compact ? 'caption' : 'subheadline' }), lineLimit(1)]}>{r.name}</Text>
-            <Spacer />
-            {r.missing > 0 && !compact ? (
-              <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle('#C8102E')]}>{`${r.missing}!`}</Text>
-            ) : null}
-            <Text
-              modifiers={[
-                font({ textStyle: compact ? 'caption' : 'subheadline', weight: 'semibold' }),
-                monospacedDigit(),
-                lineLimit(1),
-                privacySensitive(),
-              ]}>
-              {compact ? r.letter : r.grade}
-            </Text>
-            {r.trend === 'up' ? <Image systemName="arrow.up" size={9} color="#15803D" /> : null}
-            {r.trend === 'down' ? <Image systemName="arrow.down" size={9} color="#C8102E" /> : null}
-          </HStack>
+          <VStack spacing={0}>
+            <HStack spacing={8} modifiers={[padding({ vertical: compact ? 4 : large ? 7 : 5 })]}>
+              <Text
+                modifiers={[
+                  font({ family: 'ArchivoNarrow-Bold', size: compact ? 12 : 13 }),
+                  foregroundStyle(r.ink),
+                  frame({ width: compact ? 18 : 20, height: compact ? 18 : 20 }),
+                  background(r.color),
+                ]}>
+                {r.period || '·'}
+              </Text>
+              <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: compact ? 14 : 15 }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.75)]}>{r.name.toUpperCase()}</Text>
+              <Spacer />
+              {r.missing > 0 && !compact ? (
+                <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 11 }), foregroundStyle(bad)]}>{`${r.missing} MISSING`}</Text>
+              ) : null}
+              <Text modifiers={[font({ family: 'Archivo-Bold', size: compact ? 14 : 15 }), monospacedDigit(), foregroundStyle(ink), lineLimit(1), privacySensitive()]}>
+                {compact ? r.letter : r.grade}
+              </Text>
+              {!compact && r.trend === 'up' ? <Text modifiers={[font({ size: 9 }), foregroundStyle(good)]}>▲</Text> : null}
+              {!compact && r.trend === 'down' ? <Text modifiers={[font({ size: 9 }), foregroundStyle(bad)]}>▼</Text> : null}
+            </HStack>
+            {i < shown.length - 1 ? <Rectangle modifiers={[frame({ maxWidth: 10000, minHeight: 1, maxHeight: 1 }), foregroundStyle(line)]} /> : null}
+          </VStack>
         </Link>
       ))}
       {rows.length > shown.length && !compact ? (
-        <Text modifiers={[font({ textStyle: 'caption2' }), foregroundStyle(muted)]}>{`+${rows.length - shown.length} more`}</Text>
+        <Text modifiers={[font({ family: 'ArchivoNarrow-SemiBold', size: 11 }), foregroundStyle(muted), padding({ top: 4 })]}>{`+${rows.length - shown.length} MORE`}</Text>
       ) : null}
       <Spacer />
     </VStack>
@@ -111,8 +146,8 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
 
 export default createWidget<GradesWidgetProps, GradesWidgetConfig>('GradesWidget', GradesWidget, {
   rows: [],
-  accent: '#0F766E',
-  accentDark: '#14B8A6',
+  accent: '#0039A6',
+  accentDark: '#6E8FD6',
   blurred: false,
   updated: '',
   empty: 'Open Open Grades to sign in',
