@@ -95,6 +95,8 @@ export default function GradesScreen() {
   }
 
   const timetable = layout === 'timetable';
+  // Tiles shares the Timetable header (date, big GPA, missing bar).
+  const ttHeader = timetable || layout === 'tiles';
   // Bold rows keep the coloured bar; the other layouts use a plain header.
   const bold = layout === 'rows';
   const barColor = bold ? visible[0]?.swatch ?? t.accent : t.background;
@@ -104,7 +106,7 @@ export default function GradesScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: t.background }]}>
-      {timetable ? (
+      {ttHeader ? (
         <View style={[styles.ttTop, { paddingTop: insets.top + 4 }]}>
           <Text narrow style={[styles.ttDate, { color: t.text }]}>{todayLabel(firstDay, schoolDays)}</Text>
           <View style={{ flexDirection: 'row' }}>
@@ -151,7 +153,7 @@ export default function GradesScreen() {
         </Pressable>
       )}
 
-      {!customizing && !timetable && (
+      {!customizing && !ttHeader && (
         <View style={[styles.strip, { backgroundColor: t.card, borderColor: t.border }]}>
           <Text style={{ color: t.muted, fontSize: 13 }}>Updated {timeAgo(fetchedAt)}</Text>
           {missing.length > 0 && (
@@ -176,7 +178,7 @@ export default function GradesScreen() {
         contentContainerStyle={{ flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={pulling && status === 'syncing'} onRefresh={() => { setPulling(true); void refresh('pull'); }} />}
       >
-        {timetable && !customizing && (
+        {ttHeader && !customizing && (
           <View style={styles.ttHero}>
             <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 18 }}>
               <Pressable onPress={() => router.push('/gpa')} accessibilityRole="button" accessibilityLabel={`Term GPA ${termGpa == null ? 'not available' : termGpa.toFixed(2)}`}>
@@ -347,18 +349,32 @@ function ClassItem(p: ItemProps) {
   }
 
   if (layout === 'tiles') {
+    // Transit card: a band in the class colour with the period and name, then the grade on grey.
+    const meta = missing > 0 ? `${missing} MISSING` : p.newCount > 0 ? `${p.newCount} NEW` : [c.teacher, c.room && `Rm ${c.room}`].filter(Boolean).join(' · ');
     return (
-      <Pressable {...press} style={({ pressed }) => [styles.tile, { backgroundColor: c.swatch }, fade(pressed)]}>
-        <View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {p.updated && <View style={[styles.dot, { backgroundColor: c.ink }]} />}
-            <Text style={[styles.tileName, { color: c.ink }]} numberOfLines={2}>{c.title}</Text>
-          </View>
-          {!!sub && <Text style={[styles.sub, { color: c.ink }]} numberOfLines={1}>{sub}</Text>}
+      <Pressable {...press} style={({ pressed }) => [styles.tile, { backgroundColor: t.card }, fade(pressed)]}>
+        <View style={[styles.tileBand, { backgroundColor: c.swatch }]}>
+          {!!c.period && <Text narrow style={[styles.tilePeriod, { color: c.ink }]}>{c.period}</Text>}
+          <Text narrow style={[styles.tileName, { color: c.ink }]} numberOfLines={1}>{c.title.toUpperCase()}</Text>
+          {p.updated && <View style={[styles.dot, { backgroundColor: c.ink }]} />}
         </View>
-        <View style={styles.tileBottom}>
-          <Text style={[styles.tilePct, { color: c.ink }]} numberOfLines={1} adjustsFontSizeToFit>{main}</Text>
-          {!!second && <Text style={[styles.tileLetter, { color: c.ink }]}>{second}</Text>}
+        <View style={styles.tileBody}>
+          <View style={styles.tileBottom}>
+            <Text style={[styles.tilePct, { color: t.text }]} numberOfLines={1} adjustsFontSizeToFit>{main}</Text>
+            {!!second && <Text style={[styles.tileLetter, { color: letterTint ?? t.text }]}>{second}</Text>}
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+            {!!meta && (
+              <Text
+                narrow={missing > 0 || p.newCount > 0}
+                style={[missing > 0 || p.newCount > 0 ? styles.tileFlag : styles.tileMeta, { color: missing > 0 ? t.bad : t.muted }]}
+                numberOfLines={1}
+              >
+                {meta}
+              </Text>
+            )}
+            {!!arrow && <Text narrow style={[styles.tileFlag, { color: c.trend === 'up' ? t.good : t.bad }]}>{c.trend === 'up' ? '▲ UP' : '▼ DOWN'}</Text>}
+          </View>
         </View>
       </Pressable>
     );
@@ -568,11 +584,16 @@ const styles = StyleSheet.create({
   compactName: { fontSize: 15, fontWeight: '600' },
   compactPct: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
   compactLetter: { minWidth: 26, textAlign: 'right', fontSize: 15, fontWeight: '800' },
-  tile: { flexBasis: '47%', flexGrow: 1, minHeight: 140, borderRadius: 2, padding: 16, justifyContent: 'space-between' },
-  tileName: { flexShrink: 1, fontSize: 16, fontWeight: '800' },
+  tile: { flexBasis: '46%', flexGrow: 1, borderRadius: 2, overflow: 'hidden' },
+  tileBand: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 40, paddingHorizontal: 10, paddingVertical: 6 },
+  tilePeriod: { fontSize: 20, fontWeight: '700' },
+  tileName: { flexShrink: 1, fontSize: 13, fontWeight: '700', letterSpacing: 0.6 },
+  tileBody: { paddingHorizontal: 10, paddingTop: 10, paddingBottom: 12 },
   tileBottom: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 6 },
-  tilePct: { flexShrink: 1, fontSize: 32, fontWeight: '800', letterSpacing: -1 },
+  tilePct: { flexShrink: 1, fontSize: 34, fontWeight: '800', letterSpacing: -1.2, fontVariant: ['tabular-nums'] },
   tileLetter: { fontSize: 20, fontWeight: '800' },
+  tileMeta: { flexShrink: 1, fontSize: 11 },
+  tileFlag: { flexShrink: 0, fontSize: 12, fontWeight: '700', letterSpacing: 1 },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 10 },
   emptyTitle: { fontSize: 22, fontWeight: '700' },
   emptyText: { fontSize: 15, textAlign: 'center' },
@@ -594,5 +615,5 @@ const layoutStyles: Record<DashboardLayout, { list: object; inner: object }> = {
   rows: { list: {}, inner: {} },
   cards: { list: { padding: 12 }, inner: { gap: 10 } },
   compact: { list: { padding: 12 }, inner: {} },
-  tiles: { list: { padding: 12 }, inner: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 } },
+  tiles: { list: { paddingHorizontal: 20, paddingBottom: 16 }, inner: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 } },
 };
