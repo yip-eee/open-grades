@@ -64,7 +64,10 @@ describe('tokens', () => {
   it('account keys are stable per school + student and reveal neither', async () => {
     const k = await accountKey(SECRET, 'A.aeries.net', '123456');
     expect(k).toBe(await accountKey(SECRET, 'a.aeries.net', '123456'));
+    // Same ID at another district: a different student, a different list.
     expect(k).not.toBe(await accountKey(SECRET, 'b.aeries.net', '123456'));
+    // The district's other portal address is the same district.
+    expect(k).toBe(await accountKey(SECRET, 'a.asp.aeries.net', '123456'));
     expect(k).not.toContain('123456');
   });
 });

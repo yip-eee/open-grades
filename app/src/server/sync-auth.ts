@@ -43,9 +43,18 @@ async function hmac(secret: string, data: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(data)));
 }
 
+/**
+ * The district part of the key. Each district has its own portal host, so the same student ID at
+ * two districts gives two accounts. "<slug>.asp.aeries.net" is the same portal as "<slug>.aeries.net",
+ * so both map to one district.
+ */
+export function districtOfHost(portalHost: string): string {
+  return portalHost.toLowerCase().replace(/\.$/, '').replace(/\.asp\.aeries\.net$/, '.aeries.net');
+}
+
 /** The opaque, stable key for one student at one school district. */
 export async function accountKey(secret: string, portalHost: string, studentId: string): Promise<string> {
-  return b64url(await hmac(secret, `account|${portalHost.toLowerCase()}|${studentId.trim()}`));
+  return b64url(await hmac(secret, `account|${districtOfHost(portalHost)}|${studentId.trim()}`));
 }
 
 export interface TokenClaims {
