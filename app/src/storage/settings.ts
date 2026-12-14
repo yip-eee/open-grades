@@ -92,6 +92,7 @@ export interface Settings {
   seen: Record<string, number>; // class id -> percent when last opened, for the "updated" dot
   seenAssignments: Record<string, Record<string, string>>; // class id -> assignment id -> score when last opened
   alertsAsked: boolean; // the "turn on alerts" step after first sign-in has been shown
+  todoSync: boolean; // keep the to-do list the same on every device (sync/todo-sync.ts)
 }
 
 export const defaultGpa: GpaSettings = {
@@ -126,6 +127,7 @@ export const defaultSettings: Settings = {
   seen: {},
   seenAssignments: {},
   alertsAsked: false,
+  todoSync: true,
 };
 
 interface SettingsStore extends Settings {

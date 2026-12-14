@@ -13,6 +13,7 @@ import { nudgeServerUrl, useSettings } from '@/storage/settings';
 import { useGrades } from '@/state/grades';
 import { clearLocalData, commit } from './refresh';
 import { useSsoSession } from './sso-session';
+import { leaveTodoSync, linkTodoSync, syncTodos } from './todo-sync';
 
 export type LoginError = 'bad-credentials' | 'locked' | 'unsupported' | 'offline' | 'cancelled' | 'error';
 export type LoginResult = { ok: true } | { ok: false; error: LoginError; message?: string };
@@ -71,11 +72,17 @@ export async function finishSignIn(district: District, credentials: Credentials,
   // Another student (Settings > Switch account) or another school: start from a clean slate,
   // so the last student's attendance history, grade trends and widgets don't mix into this one's.
   if (isDifferentSignIn(await savedSignIn(), { portalBaseUrl: district.baseUrl, username: credentials.username })) {
+    await leaveTodoSync(); // the last student's to-dos go up to their own list first
     await clearLocalData();
   }
   await saveCredentials(credentials, district.baseUrl);
   await commit(data, false);
   useGrades.getState().setStatus('idle');
+  // Link to-do sync to this student now, while the portal session is fresh (forced: the token on
+  // this device may belong to whoever signed in before).
+  void linkTodoSync(true)
+    .then((ok) => (ok ? syncTodos() : undefined))
+    .catch(() => {});
   await afterSignIn();
   return { ok: true };
 }

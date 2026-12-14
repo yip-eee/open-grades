@@ -5,7 +5,9 @@
   "buildCommand": "npx expo export --platform web",
   "outputDirectory": "dist",
   "functions": {
-    "api/aeries.ts": { "maxDuration": 30 }
+    "api/aeries.ts": { "maxDuration": 30 },
+    "api/sync/link.ts": { "maxDuration": 20 },
+    "api/sync/todos.ts": { "maxDuration": 15 }
   },
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "headers": [

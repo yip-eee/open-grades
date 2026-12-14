@@ -11,6 +11,8 @@ export interface Todo {
   done: boolean;
   createdAt: string; // ISO date-time
   completedAt?: string; // ISO date-time, set while done
+  /** ISO date-time of the last edit; sync uses it to pick the later edit. Unset on items never edited. */
+  updatedAt?: string;
   due?: string; // YYYY-MM-DD, local day
   classId?: string; // a class from the grades snapshot
   notes?: string;
@@ -67,7 +69,8 @@ export function makeTodo(input: TodoInput, now = new Date()): Todo | null {
 export function setDone(todo: Todo, done: boolean, now = new Date()): Todo {
   if (todo.done === done) return todo;
   const { completedAt: _, ...rest } = todo;
-  return done ? { ...rest, done, completedAt: now.toISOString() } : { ...rest, done };
+  const updatedAt = now.toISOString();
+  return done ? { ...rest, done, completedAt: updatedAt, updatedAt } : { ...rest, done, updatedAt };
 }
 
 /** Open items first, soonest due first (undated after dated, oldest first); then done items, latest first. */
@@ -140,8 +143,10 @@ export function mergeImported(existing: Todo[], source: Exclude<TodoSource, 'loc
       const prev = out[at];
       const next: Todo = { ...prev, title, due: item.due, classId: item.classId ?? prev.classId, externalUrl: item.externalUrl ?? prev.externalUrl };
       if (!next.due) delete next.due;
+      const changed = next.title !== prev.title || next.due !== prev.due || next.classId !== prev.classId || next.externalUrl !== prev.externalUrl;
+      if (changed) next.updatedAt = now.toISOString();
       // The source saying it's turned in checks it off; it never un-checks what the student checked.
-      out[at] = item.done && !prev.done ? setDone(next, true, now) : next;
+      out[at] = item.done && !prev.done ? setDone(next, true, now) : changed ? next : prev;
     } else {
       const t: Todo = {
         ...makeTodo({ title, due: item.due, classId: item.classId, notes: item.notes }, now)!,
