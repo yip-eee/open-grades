@@ -39,7 +39,9 @@ async function post(path: string, body: unknown, token?: string): Promise<Respon
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
-      credentials: 'omit', // never send the portal's cookies along by accident
+      // Phones: never send the portal's cookies along by accident (they share one cookie store).
+      // Web: same-origin, so the site's own cookies (e.g. Vercel's preview sign-in) still go with it.
+      credentials: Platform.OS === 'web' ? 'same-origin' : 'omit',
       signal: controller.signal,
     });
   } finally {
