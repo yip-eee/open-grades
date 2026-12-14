@@ -90,6 +90,7 @@ export default function AttendanceScreen() {
         </View>
       </View>
       <ScrollView contentContainerStyle={[READABLE, { paddingVertical: 16 }]}>
+        {totals && <Text narrow style={{ color: t.muted, fontSize: 12, fontWeight: '700', letterSpacing: 0.8, marginBottom: 6, marginHorizontal: 16 }}>SCHOOL YEAR</Text>}
         {totals && (
           <Card style={{ flexDirection: 'row', justifyContent: 'space-around', paddingVertical: 12 }}>
             {[
@@ -107,7 +108,7 @@ export default function AttendanceScreen() {
         )}
         <Card>
           {list.length === 0 ? (
-            <ListRow last title={picked ? 'No attendance issues that day' : 'No attendance issues'} />
+            <ListRow last title={picked ? 'No attendance issues that day' : `No attendance issues in ${month.toLocaleDateString('en-US', { month: 'long' })}`} />
           ) : (
             list.map((r, i) => (
               <ListRow

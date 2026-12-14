@@ -67,7 +67,9 @@ export function ListRow({
 
 export function ToggleRow({ title, subtitle, value, onChange, last }: { title: string; subtitle?: string; value: boolean; onChange(v: boolean): void; last?: boolean }) {
   const t = useTheme();
-  return <ListRow title={title} subtitle={subtitle} last={last} right={<Switch value={value} onValueChange={onChange} trackColor={{ true: t.text, false: t.border }} thumbColor={value ? t.background : '#FFFFFF'} ios_backgroundColor={t.border} {...({ activeThumbColor: t.background } as object)} />} />;
+  // A white knob on the light border grey is hard to see, so the off track is a mid grey in light themes.
+  const offTrack = t.dark ? t.border : '#8F8F8F';
+  return <ListRow title={title} subtitle={subtitle} last={last} right={<Switch value={value} onValueChange={onChange} trackColor={{ true: t.text, false: offTrack }} thumbColor={value ? t.background : '#FFFFFF'} ios_backgroundColor={offTrack} {...({ activeThumbColor: t.background } as object)} />} />;
 }
 
 export function Segmented<T extends string>({
