@@ -24,6 +24,7 @@ on:
       - .github/workflows/sideload-builds.yml
       - app/app.config.ts
       - app/plugins/**
+      - app/modules/**
 
 concurrency:
   group: sideload-${{ github.ref }}

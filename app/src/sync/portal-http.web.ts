@@ -11,3 +11,8 @@ export function portalHttp(timeoutMs?: number): HttpClient {
 export function resetPortalSession(): void {
   jar.current = {};
 }
+
+/** The portal's session cookies this tab holds (from the relay), for to-do sync to prove who is signed in. */
+export async function portalCookieJars(_baseUrl: string): Promise<Record<string, Record<string, string>>[]> {
+  return Object.keys(jar.current).length ? [jar.current] : [];
+}

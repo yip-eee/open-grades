@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { loadCredentials } from '@/storage/secure';
 import { nudgeServerUrl, useSettings } from '@/storage/settings';
 import { hydrate, refresh } from './refresh';
+import { syncTodos, watchTodoEdits } from './todo-sync';
 
 // Keeps this phone registered with the nudge server (it only gets the push token). Signed-in
 // phones from before the server was on by default register here on their next launch.
@@ -25,13 +26,16 @@ async function keepNudgeRegistration(): Promise<void> {
 
 export function useAutoRefresh(): void {
   useEffect(() => {
+    watchTodoEdits();
     void hydrate().then(() => {
       void refresh('launch');
+      void syncTodos().catch(() => {}); // works even when the portal refresh can't (e.g. web after a reload)
       keepNudgeRegistration().catch(() => {});
     });
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
       void refresh('foreground');
+      void syncTodos().catch(() => {});
       // At most one request a day (nudge.ts keeps a marker). Without this, a phone that is only
       // ever resumed, never relaunched, would drop off the server after 30 days.
       keepNudgeRegistration().catch(() => {});

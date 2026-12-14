@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["PortalCookiesModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.portalcookies.PortalCookiesModule"]
+  }
+}

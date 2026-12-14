@@ -12,6 +12,7 @@ import { addDays, dayKey } from '@/features/planner';
 import { loadDemoData } from '@/mock/demo';
 import { useAttendance } from '@/features/attendance';
 import { refresh, signOut } from '@/sync/refresh';
+import { linkTodoSync, syncTodos, useTodoSync, type TodoSyncStatus } from '@/sync/todo-sync';
 import { loadDistrict } from '@/storage/district';
 import { parseDay } from '@/components/class/weeks';
 import { LAYOUTS, PALETTES, PALETTE_IDS, paletteColors, type DashboardLayout } from '@/theme/palettes';
@@ -31,6 +32,7 @@ const LAYOUT_THUMBS: Record<DashboardLayout, { w: number; h: number; r: number; 
 export default function SettingsScreen() {
   const t = useTheme();
   const s = useSettings();
+  const syncStatus = useTodoSync((x) => x.status);
   const classes = useGrades((x) => x.classes);
   const [confirmLogout, setConfirmLogout] = useState(false);
   // The "tap again" warning goes away on its own, so a stray tap later can't delete everything.
@@ -243,6 +245,20 @@ export default function SettingsScreen() {
         )}
       </Card>
 
+      <SectionLabel>To-do list</SectionLabel>
+      <Card>
+        <ToggleRow
+          last
+          title="Sync to-dos across devices"
+          subtitle={todoSyncSubtitle(s.todoSync, syncStatus)}
+          value={s.todoSync}
+          onChange={(todoSync) => {
+            s.update({ todoSync });
+            if (todoSync) void linkTodoSync().then(() => syncTodos());
+          }}
+        />
+      </Card>
+
       <SectionLabel>Demo</SectionLabel>
       <Card>
         <ListRow last title="Load demo data" subtitle="Made-up classes to try every screen" tone="accent" onPress={loadDemoData} />
@@ -274,3 +290,12 @@ const styles = StyleSheet.create({
   footerDots: { flexDirection: 'row', justifyContent: 'center', gap: 4, marginTop: 10 },
   dot: { width: 6, height: 6, },
 });
+
+/** One line under the to-do sync switch: what it does, or why it isn't syncing yet. */
+function todoSyncSubtitle(on: boolean, status: TodoSyncStatus): string {
+  if (!on) return 'Off. Your to-do list stays on this device only.';
+  if (status === 'not-linked') return 'Starts after your next grade refresh. Uses your school sign-in, never your password.';
+  if (status === 'offline') return "Couldn't reach the sync server. Your list is saved here and syncs later.";
+  if (status === 'error') return 'Sync hit a problem. Your list is saved here and syncs later.';
+  return 'Same list on every device you sign in on. Uses your school sign-in, never your password.';
+}

@@ -16,6 +16,7 @@ import { useGrades } from '@/state/grades';
 import { useAttendance } from '@/features/attendance';
 import { notifyAttendance, notifyChanges } from './notify';
 import { useWebSession } from './web-session';
+import { afterPortalSuccess, leaveTodoSync } from './todo-sync';
 
 export type RefreshReason = 'launch' | 'foreground' | 'pull' | 'background' | 'nudge' | 'sign-in';
 
@@ -113,6 +114,8 @@ async function doRefresh(reason: RefreshReason): Promise<RefreshResult> {
   }
   lastRefreshAt = Date.now();
   store.setStatus('idle');
+  // The portal session is fresh now: a good moment to link to-do sync (if needed) and sync.
+  void afterPortalSuccess();
   return { ok: true, changes };
 }
 
@@ -147,6 +150,8 @@ export async function signOut(): Promise<void> {
       // best-effort
     }
   }
+  // Sends unsent to-do edits, then forgets the sync token (a synced list stays on the server).
+  await leaveTodoSync();
   await clearCredentials();
   resetPortalSession();
   await clearLocalData();
