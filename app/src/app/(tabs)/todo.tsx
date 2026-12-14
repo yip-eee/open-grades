@@ -33,8 +33,15 @@ export default function TodoScreen() {
     setHasText(!!text.trim());
   };
   // Return can fire before the last keystroke reaches onChange, so the submit passes the field's own text.
-  const add = (text = draft.current) => {
-    if (useTodos.getState().add({ title: text })) {
+  const last = useRef<{ title: string; at: number } | null>(null);
+  const add = (raw = draft.current) => {
+    // Keys typed on a hardware keyboard in the instant before the clear can land after the old text, so a
+    // quick next submit arrives as "old titlenew title". Within a couple of seconds of an add, drop that prefix.
+    const prev = last.current;
+    const text = prev && Date.now() - prev.at < 2500 && raw.startsWith(prev.title) && raw.length > prev.title.length ? raw.slice(prev.title.length) : raw;
+    const saved = useTodos.getState().add({ title: text });
+    if (saved) {
+      last.current = { title: raw, at: Date.now() };
       onChange('');
       setTimeout(() => {
         input.current?.clear();
