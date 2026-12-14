@@ -58,3 +58,44 @@ export function createFetchClient(timeoutMs = 20_000, fetchImpl: typeof fetch = 
       }),
   };
 }
+
+/**
+ * Web version: browsers can't call Aeries portals directly, so every request goes through our
+ * relay (api/aeries.ts, see core/portal-proxy.ts). The portal's cookies are kept in `jar`, in this
+ * tab's memory only, and sent back with each request so the portal session carries on.
+ */
+export function createRelayClient(
+  endpoint: string,
+  jar: { current: Record<string, Record<string, string>> },
+  timeoutMs = 30_000,
+  fetchImpl: typeof fetch = fetch,
+): HttpClient {
+  async function send(url: string, method: 'GET' | 'POST', body?: string, contentType?: string): Promise<HttpResponse> {
+    if (!url.startsWith('https://')) throw new NetworkError('Only https portals are allowed');
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, method, body, contentType, jar: jar.current }),
+        signal: controller.signal,
+      });
+      if (!res.ok) throw new NetworkError(`relay ${res.status}`);
+      const out = (await res.json()) as { status: number; url: string; body: string; jar: Record<string, Record<string, string>> };
+      jar.current = out.jar ?? {};
+      return { status: out.status, url: out.url, text: async () => out.body };
+    } catch (e) {
+      if (e instanceof NetworkError) throw e;
+      throw new NetworkError(e instanceof Error ? e.message : String(e));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return {
+    get: (url) => send(url, 'GET'),
+    postForm: (url, form) => send(url, 'POST', new URLSearchParams(form).toString(), 'application/x-www-form-urlencoded'),
+    postJson: (url, body) => send(url, 'POST', JSON.stringify(body), 'application/json; charset=utf-8'),
+  };
+}

@@ -64,12 +64,14 @@ export default function ConnectScreen() {
   }
 
   function help() {
-    Alert.alert(
-      'Having trouble?',
+    const title = 'Having trouble?';
+    const text =
       "• Can't find your school? Search for your district or city, or paste your Aeries link at the bottom of the list.\n" +
-        "• Use the same email and password (or Google account) you use on your school's Aeries website.\n" +
-        "• Forgot your password? Use the Forgot Password link on your school's sign-in page.",
-    );
+      "• Use the same email and password (or Google account) you use on your school's Aeries website.\n" +
+      "• Forgot your password? Use the Forgot Password link on your school's sign-in page.";
+    // React Native's Alert does nothing in a browser.
+    if (Platform.OS === 'web') globalThis.alert?.(`${title}\n\n${text}`);
+    else Alert.alert(title, text);
   }
 
   return (
@@ -165,8 +167,10 @@ export default function ConnectScreen() {
         <View style={styles.footer}>
           <BarText title="Forgot password?" onPress={() => (district ? void Linking.openURL(district.baseUrl) : help())} small />
           <Text style={[styles.disclaimer, { color: t.muted }]}>
-            Open Grades is not made by or connected to Aeries Software or any school district. Your password is kept in this
-            phone's secure storage and is only ever sent to your school's portal.
+            Open Grades is not made by or connected to Aeries Software or any school district.{' '}
+            {Platform.OS === 'web'
+              ? "On this website your password passes through the Open Grades server on its way to your school's portal. It is never saved or logged, and it is forgotten when you close the app."
+              : "Your password is kept in this phone's secure storage and is only ever sent to your school's portal."}
           </Text>
         </View>
       </ScrollView>

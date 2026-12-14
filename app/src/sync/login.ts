@@ -3,7 +3,9 @@
 // Google / Microsoft (OIDC) accounts go through SsoSheet, which only ever shows the identity
 // provider's own sign-in page.
 import { AeriesAdapter, type PortalData } from '@/core/adapters/aeries';
-import { createFetchClient, NetworkError } from '@/core/http';
+import { NetworkError } from '@/core/http';
+import { portalHttp } from './portal-http';
+import { Platform } from 'react-native';
 import { LoginError as PortalLoginError } from '@/core/portal';
 import type { Credentials, District } from '@/core/types';
 import { isDifferentSignIn, saveCredentials, savedSignIn } from '@/storage/secure';
@@ -20,7 +22,7 @@ const fail = (error: LoginError, message?: string): LoginResult => ({ ok: false,
 /** How this email signs in on the school's portal: a password, or Google/Microsoft (sso). */
 export async function lookupSignInMethod(district: District, username: string): Promise<'password' | 'sso' | 'unknown'> {
   try {
-    return await new AeriesAdapter(district, createFetchClient(15_000)).signInMethod(username.trim());
+    return await new AeriesAdapter(district, portalHttp(15_000)).signInMethod(username.trim());
   } catch {
     return 'unknown';
   }
@@ -30,7 +32,7 @@ export async function lookupSignInMethod(district: District, username: string): 
 export async function signInWithPassword(district: District, username: string, password: string): Promise<LoginResult> {
   const user = username.trim();
   if (!user || !password) return fail('bad-credentials', 'Enter your email and password.');
-  const adapter = new AeriesAdapter(district, createFetchClient());
+  const adapter = new AeriesAdapter(district, portalHttp());
   try {
     const method = await adapter.signInMethod(user).catch(() => 'unknown' as const);
     if (method === 'sso') {
@@ -51,6 +53,10 @@ export async function signInWithPassword(district: District, username: string, p
  * after it stay hidden behind our loading screen.
  */
 export async function signInWithGoogle(district: District, username?: string): Promise<LoginResult> {
+  // The web version can't host the Google sign-in page (it needs the phone app's in-app browser).
+  if (Platform.OS === 'web') {
+    return fail('unsupported', 'Google sign-in only works in the phone app for now. On the website, use your Aeries email and password.');
+  }
   const outcome = await useSsoSession.getState().start(district, username?.trim() || undefined);
   if (outcome.kind === 'cancelled') return fail('cancelled');
   if (outcome.kind === 'error') return fail(outcome.error, outcome.message);
