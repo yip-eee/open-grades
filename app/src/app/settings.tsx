@@ -24,7 +24,7 @@ const LAYOUT_THUMBS: Record<DashboardLayout, { w: number; h: number; r: number; 
   rows: { w: 54, h: 13, r: 0, gap: 0 },
   cards: { w: 54, h: 11, r: 3, gap: 3 },
   compact: { w: 8, h: 8, r: 1, gap: 5 },
-  tiles: { w: 25, h: 24, r: 2, gap: 4, row: true },
+  tiles: { w: 25, h: 20, r: 2, gap: 4, row: true },
   timetable: { w: 54, h: 9, r: 0, gap: 5 },
 };
 
@@ -81,6 +81,11 @@ export default function SettingsScreen() {
                         <View key={c} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                           <View style={{ width: 9, height: 9, backgroundColor: c }} />
                           <View style={{ flex: 1, height: 3, backgroundColor: t.text }} />
+                        </View>
+                      ) : l.id === 'tiles' ? (
+                        // Transit card: a colour band on top of a grey block.
+                        <View key={c} style={{ width: g.w, height: g.h, borderRadius: g.r, overflow: 'hidden', backgroundColor: t.card }}>
+                          <View style={{ height: 6, backgroundColor: c }} />
                         </View>
                       ) : (
                         <View key={c} style={{ width: g.w, height: g.h, borderRadius: g.r, backgroundColor: c }} />
