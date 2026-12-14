@@ -3,7 +3,8 @@
 // and nudge pushes. The person signs in once; after that the saved sign-in is reused silently.
 import { AeriesAdapter, type PortalData } from '@/core/adapters/aeries';
 import { diffSnapshots } from '@/core/diff';
-import { createFetchClient, NetworkError } from '@/core/http';
+import { NetworkError } from '@/core/http';
+import { portalHttp, resetPortalSession } from './portal-http';
 import { LoginError } from '@/core/portal';
 import { newAttendanceAlerts } from '@/core/attendance';
 import { buildSnapshot } from '@/core/snapshot';
@@ -62,7 +63,7 @@ async function doRefresh(reason: RefreshReason): Promise<RefreshResult> {
 
   let data: PortalData | null = null;
   try {
-    const adapter = new AeriesAdapter(district, createFetchClient());
+    const adapter = new AeriesAdapter(district, portalHttp());
     if (!(await adapter.isSessionValid())) {
       if (credentials.kind !== 'password') throw new LoginError('sso');
       // The portal already turned this password down: wait for the student to sign in again
@@ -147,6 +148,7 @@ export async function signOut(): Promise<void> {
     }
   }
   await clearCredentials();
+  resetPortalSession();
   await clearLocalData();
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppState, Pressable, View } from 'react-native';
+import { AppState, Platform, Pressable, View } from 'react-native';
 import { Text } from '@/components/Text';
 import { SplashScreen, Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
@@ -68,7 +68,8 @@ export default function RootLayout() {
 /** Covers the app until Face ID / fingerprint succeeds, when the privacy lock is on. */
 function PrivacyLock() {
   const t = useTheme();
-  const enabled = useSettings((s) => s.privacyLock);
+  // Face ID / fingerprint isn't available to websites, so the web version never locks.
+  const enabled = useSettings((s) => s.privacyLock) && Platform.OS !== 'web';
   const [unlocked, setUnlocked] = useState(false);
 
   const unlock = async () => {
