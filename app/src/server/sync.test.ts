@@ -38,7 +38,7 @@ function portal(cookieToStudent: Record<string, string>) {
     const id = cookieToStudent[cookie];
     if (url.includes('LoginParent.aspx')) return new Response('<form>Sign in</form>', { status: 200 });
     if (!id) return new Response('', { status: 302, headers: { location: '/student/LoginParent.aspx' } });
-    return new Response(`<html><div class="student-info"><span id="ctl00_MainContent_lblPermID">${id}</span></div></html>`, { status: 200 });
+    return new Response(`<html><input name="ctl00$SN" type="hidden" id="ctl00_SN" class="MasterSN" value="4242" /><input name="ctl00$PID" type="hidden" id="ctl00_PID" class="MasterPID" value="${id}" /></html>`, { status: 200 });
   };
   return { fetchImpl, seen };
 }
@@ -135,12 +135,18 @@ describe('POST /api/sync/todos', () => {
 });
 
 describe('parseStudentId', () => {
-  it('finds the ID in a label', () => {
-    expect(parseStudentId('<span id="ctl00_MainContent_subHEADER_lblPermID">987654</span>')).toBe('987654');
-    expect(parseStudentId('<td>Student ID:</td><td>  <b>123456</b></td>')).toBe('123456');
+  it('reads the permanent ID from the header form, not the school student number', () => {
+    const html = '<input name="ctl00$SC" type="hidden" id="ctl00_SC" class="MasterSC" value="808" /> <input name="ctl00$SN" type="hidden" id="ctl00_SN" class="MasterSN" value="4242" /> <input name="ctl00$PID" type="hidden" id="ctl00_PID" class="MasterPID" value="900000001" />';
+    expect(parseStudentId(html)).toBe('900000001');
   });
 
-  it('returns null when there is none', () => {
-    expect(parseStudentId('<html>Welcome</html>')).toBeNull();
+  it('falls back to the header photo link', () => {
+    expect(parseStudentId('<img src="StuPic.ashx?ID=900000002&BM=&SC=808&SZ=XLarge" alt="Student Photo"/>')).toBe('900000002');
+  });
+
+  it('returns null on the sign-in page or an empty ID', () => {
+    expect(parseStudentId('<html><form>Sign in</form></html>')).toBeNull();
+    expect(parseStudentId('<input type="hidden" id="ctl00_PID" class="MasterPID" value="0" />')).toBeNull();
+    expect(parseStudentId('<input type="hidden" id="ctl00_PID" class="MasterPID" value="" />')).toBeNull();
   });
 });

@@ -91,23 +91,20 @@ export function bearer(header: string | null): string | null {
 export const IDENTITY_PAGE = 'Dashboard.aspx';
 
 /**
- * The student's permanent ID from a portal page, or null. Aeries pages carry it in a few places
- * depending on version; any one is enough. Only digits/letters are accepted.
+ * The student's permanent ID (district-wide) from a portal page, or null. Every Aeries portal page
+ * carries it in the header form as a hidden input (checked on a real portal, Dec 14 2026):
+ *   <input name="ctl00$PID" type="hidden" id="ctl00_PID" class="MasterPID" value="123456789" />
+ * Fallback: the student photo link in the header, StuPic.ashx?ID=123456789&...
+ * For a parent account this is the student currently picked in the portal.
  */
 export function parseStudentId(html: string): string | null {
-  const patterns = [
-    // Header "Student ID: 123456" / "Perm ID: 123456" / "ID: 123456"
-    /(?:Student\s*ID|Perm(?:anent)?\s*ID|Student\s*#)\s*(?:<[^>]*>\s*)*[:#]?\s*(?:<[^>]*>\s*)*([A-Za-z0-9]{3,20})\b/i,
-    // Spans like id="..._lblPermID">123456< or ..._lblStudentID">123456<
-    /id="[^"]*lbl(?:Perm|Student)ID[^"]*"[^>]*>\s*([A-Za-z0-9]{3,20})\s*</i,
-    // JSON/JS: "PermanentID":123456 / PermID = '123456'
-    /["']?(?:PermanentID|PermID|StudentID)["']?\s*[:=]\s*["']?([A-Za-z0-9]{3,20})["']?/i,
-  ];
-  for (const re of patterns) {
-    const m = re.exec(html);
-    if (m && /\d/.test(m[1])) return m[1];
+  for (const tag of html.match(/<input\b[^>]*>/gi) ?? []) {
+    if (!/\bid=["']ctl00_PID["']|\bclass=["'][^"']*\bMasterPID\b/i.test(tag)) continue;
+    const v = /\bvalue=["']\s*([0-9]{1,15})\s*["']/i.exec(tag);
+    if (v && v[1] !== '0') return v[1];
   }
-  return null;
+  const pic = /StuPic\.ashx\?ID=([0-9]{1,15})\b/i.exec(html);
+  return pic && pic[1] !== '0' ? pic[1] : null;
 }
 
 type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
