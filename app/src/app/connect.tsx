@@ -6,7 +6,7 @@ import type React from 'react';
 import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/components/Text';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useCanGoBack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { District } from '@/core/types';
 import { loadDistrict } from '@/storage/district';
@@ -20,6 +20,7 @@ export default function ConnectScreen() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
   const { mode } = useLocalSearchParams<{ mode?: string }>(); // 'add' when opened from Settings
+  const canGoBack = useCanGoBack();
   const [district, setDistrict] = useState<District | null>(null);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -77,7 +78,7 @@ export default function ConnectScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.bar}>
-        {mode === 'add' || router.canGoBack() ? <BarText title="Cancel" onPress={() => router.back()} /> : <View />}
+        {mode === 'add' || canGoBack ? <BarText title="Cancel" onPress={() => router.back()} /> : <View />}
         <BarText title="Get help" onPress={help} />
       </View>
       <ScrollView contentContainerStyle={[styles.body, READABLE, { paddingBottom: insets.bottom + 24 }]}>

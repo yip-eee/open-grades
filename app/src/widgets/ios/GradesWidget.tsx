@@ -11,6 +11,7 @@ import {
   foregroundStyle,
   frame,
   kerning,
+  layoutPriority,
   lineLimit,
   minimumScaleFactor,
   monospacedDigit,
@@ -92,12 +93,15 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
 
   const compact = family === 'systemSmall';
   const large = family === 'systemLarge' || family === 'systemExtraLarge';
-  const shown = rows.slice(0, large ? 7 : 4);
+  // Small and medium widgets have about 126pt of height inside their margins: the header plus three rows.
+  // More rows push the header off the top edge.
+  const shown = rows.slice(0, large ? 7 : 3);
+  const more = rows.length - shown.length;
   const missing = rows.reduce((n, r) => n + r.missing, 0);
 
   return (
     <VStack alignment="leading" spacing={0} modifiers={[containerBackground(bg, 'widget'), widgetURL('opengrades://')]}>
-      {header('GRADES', compact ? props.updated.replace('Updated ', '') : props.updated)}
+      {header('GRADES', compact ? props.updated.replace('Updated ', '') : !large && more > 0 ? `${props.updated} · +${more} MORE` : props.updated)}
       {large && missing > 0 ? (
         <HStack spacing={8} modifiers={[padding({ horizontal: 9, vertical: 6 }), background(dark ? '#262626' : '#111111'), padding({ top: 8 })]}>
           <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 11 }), kerning(0.8), foregroundStyle('#111111'), padding({ horizontal: 5, vertical: 1 }), background('#FFD100')]}>
@@ -111,7 +115,7 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
         // Medium and large widgets open the tapped class; the small one ignores links and uses widgetURL.
         <Link key={r.id} destination={r.url}>
           <VStack spacing={0}>
-            <HStack spacing={8} modifiers={[padding({ vertical: compact ? 4 : large ? 7 : 5 })]}>
+            <HStack spacing={8} modifiers={[padding({ vertical: large ? 7 : 4 })]}>
               <Text
                 modifiers={[
                   font({ family: 'ArchivoNarrow-Bold', size: compact ? 12 : 13 }),
@@ -121,7 +125,7 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
                 ]}>
                 {r.period || '·'}
               </Text>
-              <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: compact ? 14 : 15 }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(0.75)]}>{r.name.toUpperCase()}</Text>
+              <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: compact ? 14 : 15 }), foregroundStyle(ink), lineLimit(1), minimumScaleFactor(compact ? 0.6 : 0.75), layoutPriority(1)]}>{r.name.toUpperCase()}</Text>
               <Spacer />
               {r.missing > 0 && !compact ? (
                 <Text modifiers={[font({ family: 'ArchivoNarrow-Bold', size: 11 }), foregroundStyle(bad)]}>{`${r.missing} MISSING`}</Text>
@@ -136,8 +140,8 @@ const GradesWidget = (props: GradesWidgetProps, env: WidgetEnvironment<GradesWid
           </VStack>
         </Link>
       ))}
-      {rows.length > shown.length && !compact ? (
-        <Text modifiers={[font({ family: 'ArchivoNarrow-SemiBold', size: 11 }), foregroundStyle(muted), padding({ top: 4 })]}>{`+${rows.length - shown.length} MORE`}</Text>
+      {more > 0 && large ? (
+        <Text modifiers={[font({ family: 'ArchivoNarrow-SemiBold', size: 11 }), foregroundStyle(muted), padding({ top: 4 })]}>{`+${more} MORE`}</Text>
       ) : null}
       <Spacer />
     </VStack>

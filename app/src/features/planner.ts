@@ -65,9 +65,24 @@ export function occursOn(e: PlannerEvent, d: Date): boolean {
   }
 }
 
-export const timeLabel = (iso: string) => {
-  const d = new Date(iso);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+/**
+ * 12-hour clock time without AM/PM ("8:30", "1:05"). Takes a bell-schedule time ("08:30", "13:05")
+ * or an ISO date string. Returns "" for anything it can't read, never "NaN:NaN".
+ */
+export const timeLabel = (time: string) => {
+  let h: number;
+  let m: number;
+  const plain = /^(\d{1,2}):(\d{2})/.exec(time.trim());
+  if (plain && !time.includes('T')) {
+    h = Number(plain[1]);
+    m = Number(plain[2]);
+  } else {
+    const d = new Date(time);
+    if (Number.isNaN(d.getTime())) return '';
+    h = d.getHours();
+    m = d.getMinutes();
+  }
+  return `${h % 12 === 0 ? 12 : h % 12}:${String(m).padStart(2, '0')}`;
 };
 
 export function relativeDays(due: Date, today: Date): string {
